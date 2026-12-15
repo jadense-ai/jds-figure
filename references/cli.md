@@ -1,0 +1,24 @@
+# 独立运行
+
+将对应系统发行目录复制到宿主的 skills/jds-figure 位置。Windows 使用 `<技能根>\scripts\jds-figure.cmd`，macOS 与 Linux 使用 `<技能根>/scripts/jds-figure`。下文用 `jds-figure` 代表该绝对路径。默认使用当前目录，可在任一命令上附加 `--project "科研项目路径"` 和 `--json`。输入文件相对于命令工作目录。主包自带 Node.js。运行 `browser --json` 诊断无头渲染。按 `--browser` 或 `JDS_BROWSER` 指定路径、系统 Edge/Chrome/Chromium、同级离线包的顺序查找。若无法启动，请按提示解压匹配平台的渲染包，详见[安装说明](../README.md)。运行时不会下载浏览器。无界面机器使用 `serve`，本地桌面用 `serve --open`，只向项目拥有者展示带随机密钥的本地 URL。关闭服务用 Ctrl+C。
+
+```sh
+jds-figure context --json
+jds-figure init
+jds-figure templates
+jds-figure templates graphical-abstract
+jds-figure journals nature
+jds-figure propose --brief "Wetting front" --data measurements.csv --journal nature
+jds-figure serve --open
+jds-figure choose --id DRAFT --reason "以时间为共同横轴"
+jds-figure inspect --id FIGURE
+jds-figure render --id FIGURE
+jds-figure check --id FIGURE --fix
+jds-figure export --id FIGURE --format svg,pdf,png,tiff,zip --dpi 600
+```
+
+- `stage editing` 等阶段持久化。`propose --file drafts.json` 接受三个完整画板组成的 JSON 数组。`propose --template image-data --language zh` 只用于创建可研究的样例。`choose --id A --from B --layers layer1,layer2` 选用 A 并以 B 的对象合并同名层。三稿继续保留。新一轮 propose 不覆盖上轮。
+- `import --file figure.svg --source draw.py --data input.csv`、`import --file scene.mjs`、`import --file sample.glb` 或导入画板 JSON。`asset --file texture.png` 返回工程相对路径。`render --layers id1,id2` 单独渲染选区。`edit --id ID --version 3 --file changes.json --ai` 只提交 Agent 的改动。人工编辑省略 --ai。
+- `redraw --data new.csv` 重跑既有可信单文件 JS 生成器。`redraw --file updated-board.json --source draw.R --data new.csv` 归档外部脚本及其新输出。`graphical-abstract` 含单栏与双栏两种构图，换栏后核对各面板顺序及手动偏移。未提供相应构图的模板只调整物理尺寸、面板编号和印刷样式，按检查结果重排拥挤区域。`layout --journal nature --column single` 或 `layout --width 150` 重新排版并另存版本。`check --fix` 尝试调整印刷字号、线宽、可移动的越界文字。其余问题依报告处理。`history` 列举版本。`restore --version 2` 或 `restore --version 分支文件名 --derive`。
+- `export --format tiff --gray --dpi 600` 为灰度 LZW，默认 RGB 合并白底。PNG、SVG 可用 `--transparent`。`export --format glb --layer holder` 导出场景。`export --format zip` 包含完整 .jds-figure 及历史和原始素材，缓存可重建。解压到新目录后从新目录运行 context。工程包含原始数据和提示词，分享前核对授权。
+- 源码开发在本目录使用 Node 22.12+，`npm ci`、`npm test`、`npm run release -- <全新输出目录>`。另行执行 `npm run release:chromium` 可打包由 `JDS_HEADLESS_SHELL` 指定的本地渲染器。发行包执行 `runtime/node --test tests/*.test.mjs`，Windows 使用 node.exe。在目标平台本机打包。Linux 需要 Chromium 的系统共享库。

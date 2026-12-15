@@ -1,0 +1,9 @@
+node_modules/
+dist-release/
+.cache/
+.jds-figure/
+/figures/
+/capillary-transport/
+.env
+.env.*
+!.env.example

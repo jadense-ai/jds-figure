@@ -1,0 +1,212 @@
+import { createServer } from 'node:http'
+import { randomBytes } from 'node:crypto'
+import { watch, readFileSync, statSync } from 'node:fs'
+import { join, basename } from 'node:path'
+import {
+  asset,
+  boards,
+  canvas,
+  commit,
+  getBoard,
+  history,
+  id,
+  json,
+  local,
+  patch,
+  project,
+  root,
+  uid,
+  update,
+  version,
+} from './storage.js'
+import { addBoard, changeImage, check, choose, makeTemplate, restore, stage, summary, undo } from './workflow.js'
+import { layout, publish } from './render.js'
+import { compose } from './compose.js'
+import { renderScenes } from './browser.js'
+
+async function mutate(dir, action, a) {
+  const key = a.board
+  if (action === 'selection' || action === 'position' || action === 'request') {
+    const b = getBoard(dir, key)
+    update(dir, 'canvas.json', (c) => {
+      if (action === 'position') {
+        if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) throw Error('Invalid position')
+        c.positions[key] = { x: a.x, y: a.y }
+      } else {
+        c.selection = { board: key, layers: a.layers || [] }
+        if (action === 'request')
+          c.requests.push({
+            ...c.selection,
+            id: uid(),
+            action: a.intent,
+            version: b.version,
+            at: new Date().toISOString(),
+          })
+      }
+    })
+    return { ok: true }
+  }
+  if (action === 'template') {
+    const b = makeTemplate(dir, a.key, a.language)
+    return summary(addBoard(dir, (await renderScenes(dir, b)).board, 'template'))
+  }
+  if (action === 'blank')
+    return summary(addBoard(dir, { id: 'board-' + uid(), title: a.title || 'Figure', layers: [] }))
+  if (action === 'upload') {
+    const bytes = Buffer.from(a.data, 'base64')
+    if (!/\.(png|jpe?g|webp|svg|glb)$/i.test(a.name)) throw Error('Unsupported file')
+    return { assetId: asset(dir, bytes, a.name, { type: 'upload' }) }
+  }
+  if (action === 'choose') return summary(choose(dir, key, a))
+  if (action === 'patch') return summary(patch(dir, key, a.version, a.changes))
+  if (action === 'undo') return summary(undo(dir, key, a.version))
+  if (action === 'restore' || action === 'derive')
+    return summary(restore(dir, key, a.file, action === 'derive', a.version))
+  const b = getBoard(dir, key)
+  if (b.version !== a.version) throw Error('Please refresh before editing')
+  if (action === 'unmatte' || action === 'split' || action === 'extract')
+    return summary(await changeImage(dir, b, a.layer, action))
+  if (action === 'layout') return summary(commit(dir, layout(b, a.journal, a.column, a.width), 'layout'))
+  if (action === 'orbit') {
+    if (!Number.isFinite(a.azimuth) || !Number.isFinite(a.elevation)) throw Error('Invalid camera coordinates')
+    const layer = b.layers.find((l) => l.kind === 'scene' && l.id === a.layer)
+    if (!layer || layer.locked) throw Error('Select an unlocked scene')
+    const controls = { azimuth: a.azimuth, elevation: Math.max(-89, Math.min(89, a.elevation)) }
+    Object.assign(layer, controls)
+    b.edits ??= {}
+    b.edits[layer.id] = { ...b.edits[layer.id], ...controls }
+    const { board, warnings } = await renderScenes(dir, b)
+    return { ...summary(commit(dir, board, 'orbit')), issues: warnings }
+  }
+  if (action === 'render') {
+    const { board, warnings } = await renderScenes(dir, b, true)
+    return { ...summary(commit(dir, board, 'render')), issues: warnings }
+  }
+  if (action === 'check') return check(dir, b, a.fix)
+  if (action === 'export') {
+    const result = await publish(dir, b, {
+      format: a.format,
+      dpi: a.dpi,
+      gray: a.gray,
+      transparent: a.transparent,
+    })
+    if (result.path) stage(dir, 'delivered')
+    return { ...result, file: result.path && basename(result.path) }
+  }
+  throw Error('Unknown action')
+}
+
+export async function serve(dir, { port = 0 } = {}) {
+  const prefix = '/' + randomBytes(24).toString('hex') + '/'
+  const clients = new Set()
+  const server = createServer(async (req, res) => {
+    const reply = (data) => {
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(data))
+    }
+    try {
+      const host = '127.0.0.1:' + server.address().port
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob: 'self'; object-src 'none'; base-uri 'none'",
+      )
+      if (
+        req.headers.host !== host ||
+        !req.url.startsWith(prefix) ||
+        (req.headers.origin && req.headers.origin !== 'http://' + host)
+      ) {
+        res.writeHead(403)
+        res.end()
+        return
+      }
+      const url = new URL(req.url, 'http://' + host),
+        route = url.pathname.slice(prefix.length),
+        q = url.searchParams
+      if (req.method === 'POST') {
+        if (req.headers['content-type'] !== 'application/json') throw Error('Expected JSON')
+        const chunks = []
+        let size = 0
+        for await (const chunk of req) {
+          if ((size += chunk.length) > 68000000) throw Error('Request too large')
+          chunks.push(chunk)
+        }
+        reply(await mutate(dir, route, JSON.parse(Buffer.concat(chunks))))
+        return
+      }
+      if (route === 'events') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' })
+        res.write('retry: 1200\n\n')
+        clients.add(res)
+        res.on('close', () => clients.delete(res))
+        return
+      }
+      if (route === 'state') {
+        const errors = [],
+          list = boards(dir, errors)
+        return reply({
+          project: project(dir),
+          canvas: canvas(dir),
+          errors,
+          boards: list.map((b) => ({
+            ...b,
+            mtime: statSync(local(dir, 'figures/' + b.id + '.json')).mtimeMs,
+            history: history(dir, b.id),
+          })),
+          journals: json(join(root, 'journals/index.json')),
+          templates: json(join(root, 'templates/index.json')),
+        })
+      }
+      if (route === 'journal') return reply(json(local(root, 'journals/' + id(q.get('id')) + '.json')))
+      const send = (type, bytes) => {
+        res.setHeader('Content-Type', type)
+        res.end(bytes)
+      }
+      if (route === 'art') {
+        const key = q.get('id'),
+          file = q.get('file')
+        const b = file ? version(dir, key, file) : getBoard(dir, key)
+        return send('image/svg+xml', compose(dir, b))
+      }
+      if (route === 'download') {
+        const name = q.get('name')
+        if (!/^[\w-]+\.(svg|png|pdf|tiff|glb|zip)$/.test(name)) throw Error('Invalid download')
+        res.setHeader('Content-Disposition', 'attachment; filename="' + name + '"')
+        return send('application/octet-stream', readFileSync(local(join(dir, '..'), 'figures/' + name)))
+      }
+      if (route === 'asset') {
+        const path = q.get('path')
+        if (!/^assets\/[a-f0-9]{64}\.(png|webp|jpeg|jpg)$/.test(path)) throw Error('Invalid preview')
+        return send('image/' + path.split('.').pop().replace('jpg', 'jpeg'), readFileSync(local(dir, path)))
+      }
+      if (route === 'thumb')
+        return send('image/png', readFileSync(local(root, 'templates/' + id(q.get('id')) + '/preview.png')))
+      if (!route) return send('text/html;charset=utf-8', readFileSync(join(root, 'studio/index.html')))
+      if (route === 'app.js') return send('text/javascript', readFileSync(join(root, 'dist/studio.js')))
+      if (route === 'style.css') return send('text/css', readFileSync(join(root, 'studio/style.css')))
+      res.writeHead(404)
+      res.end()
+    } catch (e) {
+      res.statusCode = e.branch ? 409 : 400
+      reply({ error: e.message, branch: e.branch })
+    }
+  })
+  await new Promise((done, fail) => server.once('error', fail).listen(Number(port), '127.0.0.1', done))
+  let timer
+  const watcher = watch(dir, { recursive: true }, (_, filename) => {
+    if (!filename || !/\.(json|mjs|csv|svg|png|glb)$/.test(filename)) return
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      for (const client of clients) client.write('data: update\n\n')
+    }, 80)
+  })
+  const close = () => {
+    watcher.close()
+    clearTimeout(timer)
+    for (const res of clients) res.end()
+    server.close()
+  }
+  return { url: 'http://127.0.0.1:' + server.address().port + prefix, close }
+}

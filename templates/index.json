@@ -1,0 +1,110 @@
+[
+  {
+    "id": "transport-section",
+    "name": "多尺度传输",
+    "title": "Capillary supply in a porous ceramic evaporator",
+    "question": "多孔介质如何供液",
+    "code": "plotfig-review-figures.js",
+    "guide": "transport-section/guide.json",
+    "preview": "transport-section/preview.png"
+  },
+  {
+    "id": "strategy-atlas",
+    "name": "分类对照",
+    "title": "Passive roof cooling under common boundary conditions",
+    "question": "三种策略的边界条件如何不同",
+    "code": "plotfig-review-figures.js",
+    "guide": "strategy-atlas/guide.json",
+    "preview": "strategy-atlas/preview.png"
+  },
+  {
+    "id": "pipeline-3stage",
+    "name": "仪器与测量",
+    "title": "Line-wise correction of a simulated thin-film surface scan",
+    "question": "扫描信号如何变成高度场",
+    "code": "plotfig-measurement-figure.js",
+    "guide": "pipeline-3stage/guide.json",
+    "preview": "pipeline-3stage/preview.png"
+  },
+  {
+    "id": "ablation-compare",
+    "name": "配对结果",
+    "title": "Depth-resolved water retention in paired soil columns",
+    "question": "同一试样怎样响应处理",
+    "code": "plotfig-hydrology-figure.js",
+    "guide": "ablation-compare/guide.json",
+    "preview": "ablation-compare/preview.png"
+  },
+  {
+    "id": "closed-loop",
+    "name": "闭环优化",
+    "title": "Sequential alignment of a tip–tilt mirror",
+    "question": "测量怎样更新下一次设置",
+    "code": "plotfig-optimization-figure.js",
+    "guide": "closed-loop/guide.json",
+    "preview": "closed-loop/preview.png"
+  },
+  {
+    "id": "thermal-storage-wheel",
+    "name": "综述圆盘",
+    "title": "Thermal energy storage mechanisms and representative media",
+    "question": "不同储能方法如何分类",
+    "code": "plotfig-thermal-wheel.js",
+    "guide": "thermal-storage-wheel/guide.json",
+    "preview": "thermal-storage-wheel/preview.png"
+  },
+  {
+    "id": "terrain-architecture",
+    "name": "空间场与模型",
+    "title": "A multiscale encoder–decoder for masked elevation fields",
+    "question": "地形如何进入预测模型",
+    "code": "plotfig-terrain-architecture.js",
+    "guide": "terrain-architecture/guide.json",
+    "preview": "terrain-architecture/preview.png"
+  },
+  {
+    "id": "diffraction-workflow",
+    "name": "衍射工作流",
+    "title": "Powder diffraction profile refinement and diagnostic checks",
+    "question": "采集信号如何支持结构判读",
+    "code": "plotfig-diffraction-workflow.js",
+    "guide": "diffraction-workflow/guide.json",
+    "preview": "diffraction-workflow/preview.png"
+  },
+  {
+    "id": "apparatus-section",
+    "name": "三维装置剖面",
+    "title": "Chamber cross-section",
+    "question": "样品池内界面如何移动",
+    "code": "hybrid.mjs",
+    "guide": "apparatus-section/guide.json",
+    "preview": "apparatus-section/preview.png"
+  },
+  {
+    "id": "microstructure",
+    "name": "材料微结构",
+    "title": "Pore morphology",
+    "question": "局部形态与宏观结构怎样对应",
+    "code": "hybrid.mjs",
+    "guide": "microstructure/guide.json",
+    "preview": "microstructure/preview.png"
+  },
+  {
+    "id": "graphical-abstract",
+    "name": "图形摘要",
+    "title": "Graphical abstract",
+    "question": "如何串联装置、结构和响应",
+    "code": "hybrid.mjs",
+    "guide": "graphical-abstract/guide.json",
+    "preview": "graphical-abstract/preview.png"
+  },
+  {
+    "id": "image-data",
+    "name": "图像与定量联合排版",
+    "title": "Image and response",
+    "question": "形态观察如何与定量结论并列",
+    "code": "hybrid.mjs",
+    "guide": "image-data/guide.json",
+    "preview": "image-data/preview.png"
+  }
+]

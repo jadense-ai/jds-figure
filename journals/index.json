@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lancet",
+    "name": "The Lancet",
+    "file": "lancet.json"
+  },
+  {
+    "id": "nejm",
+    "name": "The New England Journal of Medicine",
+    "file": "nejm.json"
+  },
+  {
+    "id": "bmj",
+    "name": "The BMJ",
+    "file": "bmj.json"
+  },
+  {
+    "id": "jama",
+    "name": "JAMA",
+    "file": "jama.json"
+  },
+  {
+    "id": "nature",
+    "name": "Nature",
+    "file": "nature.json"
+  },
+  {
+    "id": "nature-communications",
+    "name": "Nature Communications",
+    "file": "nature-communications.json"
+  },
+  {
+    "id": "science",
+    "name": "Science",
+    "file": "science.json"
+  },
+  {
+    "id": "science-advances",
+    "name": "Science Advances",
+    "file": "science-advances.json"
+  },
+  {
+    "id": "ieee-transactions",
+    "name": "IEEE Transactions",
+    "file": "ieee-transactions.json"
+  },
+  {
+    "id": "acs-nano",
+    "name": "ACS Nano",
+    "file": "acs-nano.json"
+  },
+  {
+    "id": "advanced-materials",
+    "name": "Advanced Materials",
+    "file": "advanced-materials.json"
+  },
+  {
+    "id": "applied-physics-letters",
+    "name": "Applied Physics Letters",
+    "file": "applied-physics-letters.json"
+  },
+  {
+    "id": "cell",
+    "name": "Cell",
+    "file": "cell.json"
+  },
+  {
+    "id": "pnas",
+    "name": "PNAS",
+    "file": "pnas.json"
+  },
+  {
+    "id": "plos-one",
+    "name": "PLOS ONE",
+    "file": "plos-one.json"
+  },
+  {
+    "id": "elife",
+    "name": "eLife",
+    "file": "elife.json"
+  }
+]
