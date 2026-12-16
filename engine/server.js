@@ -209,15 +209,20 @@ export async function serve(dir, { port = 0 } = {}) {
   })
   await new Promise((done, fail) => server.once('error', fail).listen(Number(port), '127.0.0.1', done))
   let timer
-  const watcher = watch(dir, { recursive: true }, (_, filename) => {
+  const notify = (_, filename) => {
     if (!filename || !/\.(json|mjs|csv|svg|png|glb)$/.test(filename)) return
     clearTimeout(timer)
     timer = setTimeout(() => {
       for (const client of clients) client.write('data: update\n\n')
     }, 80)
-  })
+  }
+  const watcher = watch(dir, { recursive: true }, notify)
+  // On Linux the recursive watcher can lose track of a file after an atomic rename.
+  // Watch the directory itself for repeated replacements of canvas.json and other project state.
+  const rootWatcher = process.platform === 'linux' ? watch(dir, notify) : null
   const close = () => {
     watcher.close()
+    rootWatcher?.close()
     clearTimeout(timer)
     for (const res of clients) res.end()
     server.close()

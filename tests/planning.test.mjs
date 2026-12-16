@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { root, init, canvas, getBoard, patch } from '../engine/storage.js'
-import { indexMaterials, plan, savePlan, review, reply } from '../engine/planning.js'
+import { indexMaterials, plan, savePlan, review, comment, reply } from '../engine/planning.js'
 import { addBoard, context, check, propose } from '../engine/workflow.js'
 import { pack, publish } from '../engine/render.js'
 import { unzipSync } from '../dist/tools.js'
@@ -188,6 +188,27 @@ test('Studio separates the viewed step from saved progress, including projects w
     assert.ok(left >= (positions[i - 1]?.right ?? 0) && right <= 390)
     assert.equal(top, positions[0].top)
   })
+})
+
+test('Studio notifies clients after successive atomic replacements of canvas.json', async (t) => {
+  const { dir } = project(t)
+  const server = await serve(dir)
+  t.after(server.close)
+  const events = await fetch(server.url + 'events', { signal: AbortSignal.timeout(5000) })
+  const reader = events.body.pipeThrough(new TextDecoderStream()).getReader()
+  t.after(() => reader.cancel())
+  async function waitForUpdate() {
+    let data = ''
+    while (!data.includes('data: update\n\n')) {
+      const { value, done } = await reader.read()
+      assert.equal(done, false, 'Studio event stream closed before the update')
+      data += value
+    }
+  }
+  comment(dir, { target: 'device/cell', message: 'Keep the inlet visible' })
+  await waitForUpdate()
+  reply(dir, canvas(dir).feedback[0].id, 'The inlet is visible')
+  await waitForUpdate()
 })
 
 test('Studio planning, human feedback, concurrent revisions, draft selection and delivery', async (t) => {
