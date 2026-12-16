@@ -35,11 +35,22 @@ jobs:
           node node_modules/playwright-core/cli.js install chromium --only-shell
           export JDS_HEADLESS_SHELL="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f \( -name 'chrome-headless-shell' -o -name 'chrome-headless-shell.exe' -o -name 'headless_shell' \) -print -quit)"
           npm run release:chromium
-      - name: Verify both archives outside the checkout
+      - name: Extract release archives on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'figure-test'
+          Get-ChildItem -LiteralPath dist-release -Filter '*.zip' -File | ForEach-Object {
+            Expand-Archive -LiteralPath $_.FullName -DestinationPath $destination
+          }
+      - name: Extract release archives on Linux and macOS
+        if: runner.os != 'Windows'
         run: |
           for file in dist-release/*.zip; do
             unzip -q "$file" -d "$RUNNER_TEMP/figure-test"
           done
+      - name: Verify both archives outside the checkout
+        run: |
           cd "$RUNNER_TEMP/figure-test/jds-figure"
           runtime/node --input-type=module -e "import {isolated} from './engine/browser.js'; await isolated((_,entry)=>{if(entry.source!=='offline')throw Error(entry.path)},false,{system:[],override:''})"
           runtime/node --test tests/*.test.mjs
