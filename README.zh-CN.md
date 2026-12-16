@@ -1,0 +1,260 @@
+<p align="center">
+  <img src="studio/jadense-logo.svg" width="64" alt="攻玉学术">
+</p>
+
+<h1 align="center">JDS Figure</h1>
+
+<p align="center">
+  <strong>让 AI 帮你画科研插图，细节由你来改。</strong><br>
+  给出数据，先看三种构图，再在浏览器里改标注、调曲线。导出后还能接着改。
+</p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<p align="center">
+  <a href="#快速开始">上手</a> ·
+  <a href="#实机演示">演示</a> ·
+  <a href="#样例展示">样例</a> ·
+  <a href="#安装指南">安装</a> ·
+  <a href="#导出文件">导出</a> ·
+  <a href="#常见问题">常见问题</a>
+</p>
+
+[![JDS Figure 工作台。左侧是三份候选稿，中间是毛细浸润五联图，右侧是可单独修改的图层](assets/readme/zh/canvas.png)](assets/readme/zh/canvas.png)
+
+*上图为[毛细浸润教学示例](templates/graphical-abstract/zh.svg)。浸润高度由模型计算，图 b 的孔隙由 AI 绘制，仅供示意，不能作为显微观测证据。[查看图件来源](templates/graphical-abstract/guide.json)。*
+
+## 快速开始
+
+JDS Figure 是一项可以装进 AI 助手的科研绘图技能。你在对话里说清楚想画什么，再打开本机浏览器里的工作台看图、改图。**整个过程不需要自己写代码。**
+
+1. 按[安装指南](#安装指南)装好技能，在 AI 助手里打开研究项目文件夹。
+2. 把实验数据和论文初稿放进去，告诉助手要用哪些文件、想让读者看出什么。
+3. 把下面这段话发给助手，换成自己的研究问题就能用。
+
+> 请用 jds-figure 根据我的实验数据和论文初稿，画一张组图，说明材料结构与性能之间的关系。缺少的数据请标出来。打开工作台，先让我看三种构图，等我选好再继续。
+
+**手边没有数据？** 让助手在新文件夹里打开工作台。进入「正式绘制 → 模板」，选择「毛细传输的多尺度图形摘要」。点选图 **e** 的横轴标题，在右侧「文字」里修改，按回车键。再点「导出 → PNG → 保存到 figures/」，就能得到自己的第一张图。
+
+| 你可以这样说 | 你会看到 |
+| --- | --- |
+| “把两组数据随时间的变化画在一起，保留表里的单位。” | 两条曲线、分组图例和带单位的坐标轴。 |
+| “把这段摘要画成一张组会上能讲清楚的图。” | 依次呈现研究问题、方法和结果的图形摘要。 |
+| “画个样品池的剖面，让我能看清里面的水位。” | 可以在检查器里转动视角的三维装置图。 |
+| “只把图 e 的曲线改成深蓝色，其他地方保持原样。” | 改了颜色的曲线，其他子图保留原来的布局。 |
+| “按目标期刊的双栏宽度排版，帮我找出印出来可能看不清的地方。” | 调整后的组图和需要按实际尺寸核对的项目。 |
+
+## 实机演示
+
+**水是怎样沿着颗粒之间的孔隙往上走的？** 下面用同一个教学工程，演示从研究问题到成图的过程。截图均来自本地工作台，点击可放大。
+
+### 1. 先想好每张子图要讲什么
+
+在「资料整理」里说明数据从哪来、能说明什么，再到「绘图规划」看阅读顺序。这里上排画样品池和颗粒间的孔隙，下排把三个时刻的浸润前沿与一条高度曲线放在一起。
+
+[![绘图规划列出了上三下二的布局，每张子图都能关联资料并注明要核对的细节](assets/readme/zh/outline.png)](assets/readme/zh/outline.png)
+
+### 2. 对照三稿，选一张接着画
+
+方案 **B** 重点讲高度随时间的变化，方案 **C** 放大孔径对毛细压力的影响。这里选 **A**，因为读者既能看清水从哪里进入，也能看出上升速度的变化。点「选用此稿」进入画布。
+
+[![初稿方案并排展示三种构图，每稿附有选用理由、取舍和选稿按钮](assets/readme/zh/drafts.png)](assets/readme/zh/drafts.png)
+
+### 3. 只改一处标注
+
+在「正式绘制」里点选图 **e** 的横轴标题。我们把它改成了「经过时间 (s)」，文字调成蓝色，字号调到 16。曲线上的数据点保持不变。
+
+[![放大后的图 e 选中了横轴标题，右侧检查器显示文字、字号和颜色](assets/readme/zh/edit.png)](assets/readme/zh/edit.png)
+
+### 4. 看看印出来的字号是否合适
+
+点「质量检查 → 运行检查」。这次的 `font-pt` 提示指向刚刚改过的横轴标题。按 183 毫米宽度印刷时，这张画布上的字号 16 相当于约 7.4 磅。调到 15 再检查，就落在[示例所选期刊的字号范围](journals/nature.json)内了。投稿前还要按实际印刷尺寸读一遍图，核对期刊最新要求。
+
+[![质量报告列出三项提示，分别涉及教学数据、AI 图像政策和横轴标题字号](assets/readme/zh/quality.png)](assets/readme/zh/quality.png)
+
+### 5. 导出成稿，留好可继续修改的工程
+
+复查后还有两项提醒。正式使用前，需要替换教学内容，并核对期刊对 AI 图像的规定。「最终成稿」里可以一起查看图注、版本和已导出的文件。想继续改，点「打开画板」即可。
+
+[![最终成稿页显示第 3 版图件、图注、两项待核对事项和五种导出文件](assets/readme/zh/delivery.png)](assets/readme/zh/delivery.png)
+
+## 样例展示
+
+**10 个学科，44 组图。** 点击预览可打开中文版 SVG 原图。以下六组均为模拟数据或教学示意，用于论文时请换成自己的研究资料。
+
+| 地球科学 · 河谷地貌 | 光学 · 空间滤波 |
+| --- | --- |
+| [![河谷三维地形与两处高程剖面](assets/readme/gallery/valley-relief.png)](templates/valley-relief/zh.svg) | [![4f 光学实验台、光路和滤波前后的强度曲线](assets/readme/gallery/fourier-bench.png)](templates/fourier-bench/zh.svg) |
+| 顺流而下，河谷的横剖面有什么变化？ | 经过空间滤波，哪些条纹消失了？ |
+| **生命科学 · 传粉网络** | **医学与统计 · 森林图** |
+| [![访花关系网络、访问次数矩阵与伙伴数](assets/readme/gallery/pollination.png)](templates/pollination/zh.svg) | [![八项虚构研究的效应量及逐项剔除后的敏感性分析](assets/readme/gallery/forest.png)](templates/forest/zh.svg) |
+| 哪些植物共享同一类传粉者？ | 去掉其中一项研究，合并结果会变多少？ |
+| **计算机 · 多头注意力** | **社会科学 · 通勤方式** |
+| [![图像分块与两个注意力头分配的权重](assets/readme/gallery/attention.png)](templates/attention/zh.svg) | [![两次调查中步行、公交与驾车之间的人数流动](assets/readme/gallery/mobility.png)](templates/mobility/zh.svg) |
+| 两个注意力头分别关注图像的哪些区域？ | 两次调查之间，有多少人从开车改乘公交？ |
+
+[浏览全部 44 组样例](templates/README.md) · 每组都有中英文 SVG、图注和绘图源码。也可以在工作台「正式绘制 → 模板」里选一张直接试改。
+
+## 安装指南
+
+### 让 AI 助手帮你安装
+
+准备一个支持本地技能、能读写文件和运行程序的 AI 助手。用它打开已解压的 JDS Figure 文件夹。如果你是从 GitHub 仓库开始，可以先点「Code → Download ZIP」下载并解压源码。然后把这段话发给助手。
+
+> 请把当前文件夹里的 jds-figure 安装为你可以使用的技能。先读 SKILL.md。如果有自带的运行环境就直接用。如果是源码，请检查 Node.js 是否为 22.12 或更新版本，安装依赖并构建。确认绘图所需的浏览器可以启动后，在一个新建的练习文件夹里打开工作台，把本机链接发给我。
+
+页面上能看到从「资料整理」到「最终成稿」的六个步骤，就可以开始了。顶部的「中文」或「EN」可以切换界面语言。准备正式绘图时，让助手在你的研究项目文件夹里重新打开工作台。
+
+### 使用打包好的发行版
+
+如果手头已有发行包，请按电脑系统和处理器选择对应的 ZIP。主包自带 Node.js、编辑器和样例。
+
+| 电脑 | 发行包示例 |
+| --- | --- |
+| Windows，Intel 或 AMD 64 位处理器 | `jds-figure-win32-x64.zip` |
+| Mac，Apple 芯片 | `jds-figure-darwin-arm64.zip` |
+| Linux，Intel 或 AMD 64 位处理器 | `jds-figure-linux-x64.zip` |
+
+完整解压 `jds-figure` 文件夹。需要 AI 协作时，把整个文件夹放入助手的技能目录，让它能找到 `jds-figure/SKILL.md`。也可以单独打开工作台。绘图时需要 Edge、Chrome、Chromium 或下方介绍的离线渲染包。
+
+<details>
+<summary>自己在 Windows、macOS 或 Linux 上打开工作台</summary>
+
+在**解压后的 `jds-figure` 文件夹**里打开终端。下面的命令会在旁边打开名为 `my-research` 的练习文件夹。要继续已有项目，把路径换成研究项目文件夹的完整路径。
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\jds-figure.cmd serve --project "..\my-research" --open
+```
+
+**macOS 或 Linux**
+
+```sh
+./scripts/jds-figure serve --project "../my-research" --open
+```
+
+使用期间保持终端运行。按 Ctrl+C 关闭服务。省略 `--open` 可以只显示本机链接，不弹出浏览器。请妥善保管这个链接。
+
+</details>
+
+<details>
+<summary>体验完整的毛细浸润教学工程</summary>
+
+从解压后的发行包目录运行下面的命令。示例需要一个尚未创建的目标文件夹。
+
+**Windows PowerShell**
+
+```powershell
+.\runtime\node.exe scripts/example.mjs "..\capillary-demo"
+.\scripts\jds-figure.cmd serve --project "..\capillary-demo" --open
+```
+
+**macOS 或 Linux**
+
+```sh
+./runtime/node scripts/example.mjs "../capillary-demo"
+./scripts/jds-figure serve --project "../capillary-demo" --open
+```
+
+示例生成三份初稿，选用 A 稿，导出中英文图件和工程 ZIP。英文 TIFF 为 RGB 彩色，中文 TIFF 为灰度。上方实机演示按语言分别整理了案例文字，并额外演示了一次横轴标注修改。
+
+</details>
+
+<details>
+<summary>提示找不到绘图所需的浏览器怎么办？</summary>
+
+可以使用 Edge、Chrome 或 Chromium。在发行包目录里，Windows 运行 `.\scripts\jds-figure.cmd browser --json`，macOS 或 Linux 运行 `./scripts/jds-figure browser --json`。这一步会尝试启动浏览器，不会创建工程。
+
+指定了 `--browser "绝对路径"` 时优先使用该路径，未指定时读取 `JDS_BROWSER`。接着尝试系统浏览器和同级的离线渲染包，也兼容旧版 `runtime/browser.json`。程序不会自动下载浏览器。
+
+在科研内网使用时，可提前备好主包和对应平台的 Chromium 离线包，解压到同一父目录，保留文件夹名称。Linux 还需要 Chromium 依赖的共享库和系统字体。
+
+```text
+Tools/
+├── jds-figure/
+│   ├── scripts/
+│   └── runtime/
+└── jds-figure-chromium/
+    ├── browser.json
+    └── browser/
+```
+
+</details>
+
+## 导出文件
+
+在画布上点「导出」，选好格式后点「保存到 figures/」。打开研究项目文件夹下的 `figures/` 就能找到文件。
+
+| 格式 | 适合做什么 |
+| --- | --- |
+| **SVG** | 保留可编辑的文字和矢量线条，方便继续精修。 |
+| **PDF** | 放进论文排版，或打印出来检查实际效果。 |
+| **PNG** | 插入组会幻灯片，或发给合作者快速预览。 |
+| **TIFF** | 按期刊要求的分辨率提交位图。 |
+| **ZIP** | 把原始素材和修改历史一起打包，留待下次继续编辑。 |
+
+**分享工程 ZIP 前**，请检查里面的原始文件、提示词和历史版本。对方只需要看图时，发 PDF 或 PNG 即可。
+
+## 常见问题
+
+<details>
+<summary>要单独注册账号、订阅 AI 或安装 DeepSeek Harness 吗？</summary>
+
+本地工作台无需单独注册账号，也能脱离 DeepSeek Harness 使用。浏览模板、手动编辑和导出都可以在没有 AI 模型的情况下完成。需要 AI 协作时，沿用你的助手，登录和费用取决于所用服务。
+
+</details>
+
+<details>
+<summary>研究数据存在哪里？断网还能用吗？</summary>
+
+工作台只监听本机，工程保存在研究项目下的 `.jds-figure/`。绘图时使用独立的临时浏览器环境，禁用页面网络访问。准备好本地渲染环境后，可以离线编辑和导出。AI 助手和可选的生图服务各有数据处理规则，使用未发表资料前请先确认。
+
+</details>
+
+<details>
+<summary>已有的论文插图还能改吗？</summary>
+
+可以请助手导入 SVG，单独修改其中支持解析的元素。PNG 和 JPEG 是整张图片。要改其中一条数据曲线，最好提供原始数据或绘图源文件。画布里按 `1` 放大当前图，按 `0` 查看全貌，按 Ctrl+Z 或 Cmd+Z 撤销修改。
+
+</details>
+
+<details>
+<summary>怎么给 AI 留修改意见？下次怎么接着画？</summary>
+
+点「反馈」保存留言，再回到对话里请助手读取工程、继续修改。助手下次查看工程时才能读到留言。下次绘图时，重新打开同一个研究文件夹，或把工程 ZIP 解压到新文件夹后打开。遇到别人发来的工程，先检查绘图脚本，再决定是否让助手用 `redraw` 重新运行。
+
+</details>
+
+<details>
+<summary>AI 生成的示意图可以用于投稿吗？</summary>
+
+用原始观测支持研究结论，在图注里区分模拟结果和示意图。生图功能取决于助手或另行配置的服务。投稿前请确认素材授权、期刊现行政策和披露要求。科学结论和证据仍需作者核对。
+
+</details>
+
+## 更多资料
+
+[技能说明](SKILL.md) · [规划与协作](references/planning.md) · [图层与续改](references/editing.md) · [命令行](references/cli.md) · [期刊索引](journals/index.json) · [期刊配置结构](journals/schema.json)
+
+<details>
+<summary>从源码构建、测试与打包</summary>
+
+在仓库根目录使用 Node.js 22.12 或更新版本，并准备本地浏览器。
+
+```sh
+npm ci
+npm run build
+node scripts/jds-figure.mjs browser --json
+node scripts/jds-figure.mjs serve --project "../my-research" --open
+```
+
+- 运行 `npm test` 执行测试。运行 `npm run build:site` 后，打开 `site/index.html` 浏览本地展厅。
+- 用 `node scripts/jds-figure.mjs templates --discipline "生命科学" --json` 筛选[样例目录](templates/index.json)。用 `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language zh` 新建一张练习图。运行 `node scripts/templates.mjs` 可重建全部模板，需逐项复核两种语言的排版报告。
+- 在目标平台原生构建。`npm run release` 仅打主包。缺少 Node.js 许可证时，用 `JDS_NODE_LICENSE` 指定与构建版本匹配的许可文件。打离线渲染包时，准备包含许可声明、允许分发的完整 Chromium Headless Shell 目录，设置 `JDS_HEADLESS_SHELL` 指向可执行文件，运行 `npm run release:chromium`。
+- 备好依赖后，两种包均可离线构建。ZIP 输出到 `dist-release/`，展开目录为 `dist-release/<platform>-<arch>/`。已有构建会保留。追加 `-- <全新暂存目录>` 可指定其他目录，ZIP 输出到该目录的上一级。
+- 在解压后的主包目录运行 `./runtime/node --test tests/*.test.mjs` 验证，Windows 使用 `.\runtime\node.exe --test tests/*.test.mjs`。
+
+</details>
+
+JDS Figure 源自 [Jadense Science 攻玉科研](https://github.com/jadense-ai/jadense-science) 的科研绘图模块，由[攻玉学术](https://jadense.cn/)维护。[GitHub 组织](https://github.com/jadense-ai) · [AGPL-3.0-only 许可](LICENSE)。发行包附带第三方组件的许可声明。

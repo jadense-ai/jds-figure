@@ -1,35 +1,174 @@
-# jds-figure
+<p align="center">
+  <img src="studio/jadense-logo.svg" width="64" alt="Jadense">
+</p>
 
-面向科研插图的独立 Agent Skill。使用同一份本地工程比较三稿、编辑 SVG 图层、合成 Three.js 场景与数据曲线，并导出 SVG、PDF、PNG、TIFF 和可恢复的工程包。可脱离 DSH 使用。
+<h1 align="center">JDS Figure</h1>
 
-[Agent 入口](SKILL.md) · [命令行](references/cli.md) · [混合绘图与续改](references/editing.md) · [模板](templates/index.json) · [期刊规则](journals/index.json)
+<p align="center">
+  <strong>Draw scientific figures with AI. Edit the details yourself.</strong><br>
+  Start with your data. Compare three drafts, edit labels and curves in your browser, and save a figure you can revise.
+</p>
 
-![毛细浸润的多尺度组图](templates/graphical-abstract/preview.png)
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-上图为[教学样例](templates/graphical-abstract/guide.json)。孔隙局部采用生成式 AI 示意，曲线由模型计算。
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#walkthrough">Walkthrough</a> ·
+  <a href="#gallery">Gallery</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#export">Export</a> ·
+  <a href="#faq">FAQ</a>
+</p>
 
-## 快速开始
+[![The JDS Figure workspace with three drafts on the left, a five-panel figure on capillary rise in the center and editable layers on the right](assets/readme/en/canvas.png)](assets/readme/en/canvas.png)
 
-将解压出的 `jds-figure` 目录整体复制到宿主的技能目录。在研究项目中启动即可使用同一份工程。无需账号或独立聊天模型。编辑画布只监听本机。保持终端运行，使用 Ctrl+C 关闭服务。
+*The [capillary rise example](templates/graphical-abstract/en.svg) uses calculated heights. Panel b is an AI-generated illustration of pores and cannot serve as microscopy evidence. [See the source notes](templates/graphical-abstract/guide.json).*
 
-| 系统 | 从研究项目目录打开画布 |
+## Quick start
+
+JDS Figure is a skill for an AI assistant that can work with files on your computer. You describe the figure in chat and edit it in a local browser workspace. **You can do both without writing code.**
+
+1. [Set up the skill](#setup) and open your research folder in your assistant.
+2. Put your measurements and draft paper in that folder. Tell the assistant which files to use and what readers should notice.
+3. Paste a request like this into the chat.
+
+> Use jds-figure to show how the structure of my samples relates to their performance. Use my measurements and draft paper. Flag any missing data. Open the workspace, show me three layouts and wait for me to choose.
+
+**No data handy?** Ask your assistant to open a new practice project. In **Canvas → Templates**, choose **A multiscale view of capillary transport**. Click the horizontal axis title in panel **e**, edit **Label** in the right sidebar and press Enter. Choose **Export → PNG → Save to figures/** to save your first figure.
+
+| Try asking | What to look for |
 | --- | --- |
-| Windows PowerShell | `& 'C:\Tools\jds-figure\scripts\jds-figure.cmd' serve --open` |
-| macOS / Linux | `"$HOME/Tools/jds-figure/scripts/jds-figure" serve --open` |
+| “Plot both groups against time. Keep the units from my table.” | Two lines with a legend and labeled axes. |
+| “Turn my abstract into one figure for a lab meeting.” | A visual sequence connecting the question, method and result. |
+| “Show a cutaway of the sample holder so I can see the water level.” | A 3D view you can rotate in the inspector. |
+| “Change only the curve in panel e to dark blue.” | The new color with the other panels left in place. |
+| “Fit this to two columns and flag anything that will be hard to read.” | A resized figure and a list of items to check at print size. |
 
-以上路径以安装到 Tools 为例。无界面主机可省略 `--open`。工作台在常用桌面浏览器打开。印刷、截图和三维合成使用独立的无头进程。
+## Walkthrough
 
-## 选择发行包
+**How does water rise through a bed of grains?** These screenshots follow one teaching project in the local workspace. Click any screenshot to enlarge it.
 
-Windows x64 用户先解压 `jds-figure-win32-x64.zip`。主包自带 Node.js、引擎、画布和模板。macOS 与 Linux 将文件名中的 `win32-x64` 换成对应的系统与架构，如 `darwin-arm64` 或 `linux-x64`。
+### 1. Decide what each panel should explain
 
-执行 `scripts/jds-figure browser --json`（Windows 使用 `scripts\jds-figure.cmd browser --json`）可在不创建工程的情况下测试实际启动，返回来源、路径及版本。渲染按以下次序尝试可执行文件。无法启动才换下一个，绘图错误会直接报告。
+In **Research brief**, identify the sources and what they can support. In **Figure plan**, check the reading order. Here, the top row shows the sample and the space between grains. The bottom row connects three moments in time to a single curve.
 
-1. 命令行 `--browser "绝对路径"` 或环境变量 `JDS_BROWSER`，命令行优先。
-2. 系统安装的 Edge、Chrome、Chromium。
-3. 与主包同级的 `jds-figure-chromium` 离线渲染包。旧版主包的 `runtime/browser.json` 也能继续使用。
+[![Figure plan with a three-panel top row, a two-panel bottom row and sources linked to individual panels](assets/readme/en/outline.png)](assets/readme/en/outline.png)
 
-没有可用浏览器时会提示所需的包名，不发起下载。科研内网可以在外部准备好两个 ZIP，复制到同一台目标机器后解压到同一个父目录。两者可分别升级，保持目录和文件名不变。
+### 2. Compare three ways to tell the story
+
+Draft **B** focuses on height over time. **C** zooms in on the effect of pore size. We picked **A** because readers can see both where the water moves and how fast it rises. Click **Use draft** to open your choice on the canvas.
+
+[![Three drafts side by side with a short explanation of what each shows and leaves out](assets/readme/en/drafts.png)](assets/readme/en/drafts.png)
+
+### 3. Change a single label
+
+In **Canvas**, click the horizontal axis title in panel **e**. We changed it to “Elapsed time (s)”, made it blue and set **fontSize** to 16. The curve still uses the original values.
+
+[![Panel e enlarged with the time label selected and its text, size and color visible in the inspector](assets/readme/en/edit.png)](assets/readme/en/edit.png)
+
+### 4. Check the figure at its final size
+
+Choose **Quality → Run check**. Here, `font-pt` flags the label we just edited. When the figure is 183 mm wide, a font size of 16 on this canvas prints at about 7.4 pt. We lowered it to 15 and ran the check again to confirm the label fit the [selected journal profile](journals/nature.json). Always check the figure at print size and consult the journal’s current requirements.
+
+[![The quality report flags the axis label size, the use of teaching data and the AI illustration](assets/readme/en/quality.png)](assets/readme/en/quality.png)
+
+### 5. Save the figure and keep the project
+
+After the second check, two reminders remain. Replace the example content and verify the journal’s policy on AI images. **Delivery** shows the caption, revision and exported files together. Use **Open canvas** to keep editing.
+
+[![Delivery view for revision three with a caption, two outstanding reminders and links to five exported files](assets/readme/en/delivery.png)](assets/readme/en/delivery.png)
+
+## Gallery
+
+**44 examples across 10 disciplines.** Click a preview for the English SVG. All six use synthetic data or illustrative models. Use your own evidence when preparing a paper.
+
+| Earth science · Valley profiles | Optics · Spatial filtering |
+| --- | --- |
+| [![A 3D valley and elevation profiles at two locations](templates/valley-relief/preview.png)](templates/valley-relief/en.svg) | [![A 4f optical bench, ray diagram and intensity profiles](templates/fourier-bench/preview.png)](templates/fourier-bench/en.svg) |
+| How does the valley change downstream? | Which stripes disappear after filtering? |
+| **Life sciences · Pollination** | **Medicine · Forest plot** |
+| [![Flower visits shown as a network and a count matrix](templates/pollination/preview.png)](templates/pollination/en.svg) | [![Effect sizes for eight fictional studies and a sensitivity analysis](templates/forest/preview.png)](templates/forest/en.svg) |
+| Which plants share pollinators? | How much does each study affect the pooled estimate? |
+| **Computer science · Attention** | **Social sciences · Commuting** |
+| [![An image split into patches and the weights assigned by two attention heads](templates/attention/preview.png)](templates/attention/en.svg) | [![Flows between walking, public transit and driving in two surveys](templates/mobility/preview.png)](templates/mobility/en.svg) |
+| Which image regions does each attention head focus on? | How many people switched from driving to public transit? |
+
+[Browse all 44 examples](templates/README.md) · Choose **English** in any row to open the figure, or use **Canvas → Templates** in the English workspace to browse by title.
+
+## Setup
+
+### Ask your assistant to set it up
+
+Use an assistant that supports local skills, file access and running programs. Open the extracted JDS Figure folder in it. If you only have the GitHub repository, use **Code → Download ZIP** and extract it first. Then send this message.
+
+> Set up jds-figure from this folder as a skill for this assistant. Read SKILL.md. Use the bundled runtime if present. If this is the source code, check for Node.js 22.12 or later, install the dependencies and build it. Check that the renderer starts. Open the workspace in a new practice folder and give me the local link.
+
+When you see the six steps from **Research brief** to **Delivery**, you're ready. Switch languages with **中文** or **EN** at the top. To work on your own data, ask the assistant to reopen the workspace in your research folder.
+
+### Use a prebuilt package
+
+If you have a release ZIP, pick the one matching your computer. The main package includes Node.js, the editor and the examples.
+
+| Computer | Example package |
+| --- | --- |
+| Windows, Intel or AMD 64-bit | `jds-figure-win32-x64.zip` |
+| Mac with Apple silicon | `jds-figure-darwin-arm64.zip` |
+| Linux, Intel or AMD 64-bit | `jds-figure-linux-x64.zip` |
+
+Extract the whole `jds-figure` folder. For AI assistance, place it in your assistant’s skills folder so it can find `jds-figure/SKILL.md`. You can also open the workspace on its own. For rendering, have Edge, Chrome, Chromium or the optional offline package available.
+
+<details>
+<summary>Open the workspace yourself on Windows, macOS or Linux</summary>
+
+Open a terminal **in the extracted `jds-figure` folder**. These commands open a practice folder next to it. Replace `../my-research` with your research folder’s full path to resume a project.
+
+**Windows PowerShell**
+
+```powershell
+.\scripts\jds-figure.cmd serve --project "..\my-research" --open
+```
+
+**macOS or Linux**
+
+```sh
+./scripts/jds-figure serve --project "../my-research" --open
+```
+
+Leave the terminal running. Press Ctrl+C to stop the workspace. Omit `--open` to print the local link without opening a window. Keep the link private.
+
+</details>
+
+<details>
+<summary>Try the complete capillary rise example</summary>
+
+From the extracted package folder, use a destination that does not exist yet.
+
+**Windows PowerShell**
+
+```powershell
+.\runtime\node.exe scripts/example.mjs "..\capillary-demo"
+.\scripts\jds-figure.cmd serve --project "..\capillary-demo" --open
+```
+
+**macOS or Linux**
+
+```sh
+./runtime/node scripts/example.mjs "../capillary-demo"
+./scripts/jds-figure serve --project "../capillary-demo" --open
+```
+
+The example generates three drafts, selects A and exports English and Chinese figures plus a project ZIP. The English TIFF is RGB and the Chinese TIFF is grayscale. Some planning notes are in Chinese. The screenshots above show a localized version of this exercise with an extra axis edit.
+
+</details>
+
+<details>
+<summary>If the renderer cannot find a browser</summary>
+
+Use Edge, Chrome or Chromium. From the package folder, run `.\scripts\jds-figure.cmd browser --json` on Windows or `./scripts/jds-figure browser --json` on macOS or Linux to test the renderer without creating a project.
+
+The renderer tries `--browser "absolute path"`, then `JDS_BROWSER` if no path was passed, installed browsers, and finally the optional offline browser. It also recognizes the older `runtime/browser.json`. It does not download a browser.
+
+For an offline machine, extract the matching Chromium package next to the main package. Keep the folder names unchanged. Linux also needs Chromium’s shared libraries and system fonts.
 
 ```text
 Tools/
@@ -41,32 +180,83 @@ Tools/
     └── browser/
 ```
 
-每次渲染使用新建的临时用户配置目录，禁用同步、扩展和页面网络访问，关闭进程后清理目录。无头渲染不连接日常浏览器会话。Linux 需预装 Chromium 所需的共享库和系统字体。
+</details>
 
-## 读图与创作
+## Export
 
-- 从 [SKILL.md](SKILL.md) 开始。[命令行](references/cli.md) 列出选稿、编辑和出版命令。[工程指南](references/editing.md) 说明图层、生成脚本、三维锚点及可选的生图服务。
-- [模板索引](templates/index.json) 中的每幅图都有中英文 SVG、高清预览、源码和图注。参考图使用计算或模拟数据，不能充当研究证据。多孔材料局部示意使用了生成式 AI，详情见对应 guide.json。用自己的原始数据和获准素材替换。
-- 工作台按 `0` 查看全貌，按 `1` 放大当前图，滚轮缩放，拖动空白区域平移，拖动画板名称移动画板。Shift 多选，方向键微调，Ctrl/Cmd+Z 撤销。三维图层可在检查器中拖动改变方位和仰角，松开后重新渲染。右键请求保存在工程内，宿主 Agent 读到上下文后继续创作。
-- `.jds-figure/` 和 `figures/` 分别存放工程和交付文件。工程 ZIP 含原始记录、提示词及历史版本，分享前确认范围。对不熟悉的工程先检查生成源码。只有显式调用 `redraw` 才会执行项目中的 Node 生成器。三维场景由无网络浏览器加载。
+On the canvas, choose **Export**, select a format, then click **Save to figures/**. Open `figures/` in your research folder to find the file.
 
-## 生成完整样例
+| Choose | When you want to… |
+| --- | --- |
+| **SVG** | Keep text and vector lines editable. |
+| **PDF** | Place a figure in a manuscript or check a printout. |
+| **PNG** | Paste a preview into slides or share it with collaborators. |
+| **TIFF** | Supply a raster image at the resolution your journal requests. |
+| **ZIP** | Reopen the project with its sources and revision history. |
 
-从发行目录运行 `runtime/node scripts/example.mjs "目标目录"`。Windows 将解释器改为 `.\runtime\node.exe`。目标目录须尚未创建。脚本用同一份模型数据绘制三稿，保存示范选择，输出中英文图件与工程 ZIP，英文 TIFF 为 RGB，中文 TIFF 为灰度。报告中的示例内容、AI 政策及整图位图格式提示需保留。
+**Before sharing a ZIP**, check the original files, prompts and history it contains. If a colleague only needs to see the figure, send a PDF or PNG.
 
-## 开发与验证
+## FAQ
 
-开发环境使用 Node.js 22.12 或更新版。在此目录运行 `npm ci` 和 `npm run build`。指定 `JDS_BROWSER` 或安装本地 Chrome、Edge、Chromium，再运行 `npm test`。使用 `node scripts/templates.mjs` 重建所有模板。模板生成会对两种语言执行浏览器排版检测，报告需逐项复核。
+<details>
+<summary>Do I need an account, an AI subscription or DeepSeek Harness?</summary>
 
-在各目标系统原生构建。准备好开发依赖后，下列两条打包命令均可离线执行，彼此独立。
+The local workspace needs no separate account or DeepSeek Harness. You can browse templates, edit and export without an AI model. For AI help, use your existing assistant. Its sign-in and fees depend on the provider.
 
-- `npm run release` 仅打主包。若当前 Node.js 安装目录缺少许可证，用 `JDS_NODE_LICENSE` 指定与构建版本匹配的 Node.js LICENSE 文件。
-- `npm run release:chromium` 仅打渲染包。提前将完整、可分发的 Chromium Headless Shell 解压至独立目录，设置 `JDS_HEADLESS_SHELL` 指向其中的可执行文件。整个浏览器目录连同运行资源和许可声明会随包复制。
+</details>
 
-两个 ZIP 输出至 `dist-release/`，展开目录位于 `dist-release/<platform>-<arch>/`。如需自定义，命令后追加 `-- <全新暂存目录>`，ZIP 输出到该目录的上级。已有发行文件会保留。验证时在解压后的主包目录运行 `runtime/node --test tests/*.test.mjs`，Windows 使用 `.\runtime\node.exe`。
+<details>
+<summary>Where do my data go? Can I work offline?</summary>
 
-[期刊索引](journals/index.json) 与 [结构定义](journals/schema.json) 随包提供。缺失值、阶段差异和冲突应留给作者确认。自动检查不替代证据审核、真实字号下的读图和投稿前对刊方要求的确认。
+The workspace listens only on your computer. Project files live in `.jds-figure/`. Rendering runs in a separate temporary browser profile with page network access disabled. With a local renderer, you can edit and export offline. Your AI assistant and optional image services have their own data policies. Check them before sharing unpublished material.
 
-## 来源与许可
+</details>
 
-项目从 [Jadense Science](https://github.com/jadense-ai/jadense-science) 的科研绘图模块拆出。绘图引擎、画布与命令行在本仓库维护，宿主会话和账号适配保留在插件侧。源码采用 [AGPL-3.0-only](LICENSE)，发行包附带第三方组件的许可声明。
+<details>
+<summary>Can I edit a figure I already have?</summary>
+
+Ask the assistant to import an SVG. You can edit supported elements individually. A PNG or JPEG is a single image. To change a plotted line, provide the underlying data or original drawing file. On the canvas, press `1` to fit the selected figure, `0` to see all figures, and Ctrl+Z or Cmd+Z to undo an edit.
+
+</details>
+
+<details>
+<summary>How do I ask for changes or come back later?</summary>
+
+Use **Feedback** to save a note, then ask the assistant in chat to read the project and continue. Notes are read the next time the assistant checks the project. Reopen the same research folder to resume, or extract a project ZIP into a new folder and open it. Review unfamiliar scripts before asking the assistant to rerun them with `redraw`.
+
+</details>
+
+<details>
+<summary>Can I use AI illustrations in a submitted paper?</summary>
+
+Use original observations for evidence. Identify simulations and schematic illustrations in the caption. Image generation depends on your assistant or an optional service. Check permissions, the journal’s current policy and any disclosure requirements. Automated checks cannot verify scientific accuracy.
+
+</details>
+
+## Further reading
+
+[Skill instructions](SKILL.md) · [Planning](references/planning.md) · [Editing](references/editing.md) · [Command line](references/cli.md) · [Journal profiles](journals/index.json) · [Profile schema](journals/schema.json)
+
+The detailed guides are in Chinese. The workspace, the selected examples and this walkthrough are available in both languages.
+
+<details>
+<summary>Build from source, test and package</summary>
+
+From the repository root, use Node.js 22.12 or later and a local rendering browser.
+
+```sh
+npm ci
+npm run build
+node scripts/jds-figure.mjs browser --json
+node scripts/jds-figure.mjs serve --project "../my-research" --open
+```
+
+- Run `npm test` for the test suite. `npm run build:site` creates a local gallery at `site/index.html`.
+- Run `node scripts/jds-figure.mjs templates --discipline "Life Sciences" --json` to filter the [catalog](templates/index.json). To create one practice figure, run `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language en`. To rebuild all examples, use `node scripts/templates.mjs` and review both languages’ layout reports.
+- Build on each target platform. `npm run release` packages the main ZIP. Set `JDS_NODE_LICENSE` to the matching Node.js license file if needed. For the optional browser ZIP, set `JDS_HEADLESS_SHELL` to the executable in a complete, redistributable Chromium Headless Shell folder with its licenses, then run `npm run release:chromium`.
+- Both builds can run offline once dependencies are ready. ZIPs go to `dist-release/` and extracted folders to `dist-release/<platform>-<arch>/`. To preserve existing builds, append `-- <new-staging-directory>` to either command. The ZIP goes one level above that directory.
+- From the extracted main package, run `./runtime/node --test tests/*.test.mjs` or `.\runtime\node.exe --test tests/*.test.mjs` on Windows.
+
+</details>
+
+JDS Figure grew out of the scientific drawing tools in [Jadense Science](https://github.com/jadense-ai/jadense-science). Maintained by [Jadense](https://jadense.cn/) · [GitHub](https://github.com/jadense-ai) · [AGPL-3.0-only](LICENSE). Release packages include third-party license notices.

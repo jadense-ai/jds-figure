@@ -39,7 +39,7 @@ export const PLOTFIG_TEMPLATES = [
   },
   {
     id: 'thermal-storage-wheel', label: '综述分类圆盘', category: '综述圆盘图', title: '储热机制与代表性介质',
-    desc: '三个机制族、九种介质与三条储能关系。', width: 1000, height: 1000,
+    desc: '机制与介质圆盘，对照温升、相变和反应进度。', width: 1480, height: 1000,
     reference: { journal: 'Nature Reviews Clean Technology', year: 2026, figure: 1, supplement: true,
       article: 's44359-025-00131-4', url: 'https://static-content.springer.com/esm/art%3A10.1038%2Fs44359-025-00131-4/MediaObjects/44359_2025_131_MOESM1_ESM.pdf#page=22' },
   },

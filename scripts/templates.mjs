@@ -1,4 +1,6 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
+import { disciplines, atlas } from '../templates/atlas/index.js'
+import { loc } from '../templates/atlas/pen.js'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { root, init, write } from '../engine/storage.js'
@@ -12,7 +14,7 @@ const specs = [
   [
     'transport-section',
     'review-figures',
-    '多尺度传输',
+    '多孔陶板中的跨尺度供液',
     '多孔介质如何供液',
     '左半剖面，右上微结构，右下浸润前沿',
     '孔径、润湿时刻与边界通量',
@@ -21,7 +23,7 @@ const specs = [
   [
     'strategy-atlas',
     'review-figures',
-    '分类对照',
+    '三种屋面被动降温策略',
     '三种策略的边界条件如何不同',
     '整体建筑定位，三列同尺度截面，下方比较矩阵',
     '构造、边界条件与日内序列',
@@ -30,7 +32,7 @@ const specs = [
   [
     'pipeline-3stage',
     'measurement-figure',
-    '仪器与测量',
+    '薄膜表面扫描与高度校正',
     '扫描信号如何变成高度场',
     '装置到采样轨迹再到残差，保留右侧剖线',
     '探针、信号矩阵、扫描路径',
@@ -39,7 +41,7 @@ const specs = [
   [
     'ablation-compare',
     'hydrology-figure',
-    '配对结果',
+    '不同深度的土壤含水率配对比较',
     '同一试样怎样响应处理',
     '左侧土柱剖面，中段时间序列，右侧配对差',
     '配对编号、观测时间、含水率',
@@ -48,7 +50,7 @@ const specs = [
   [
     'closed-loop',
     'optimization-figure',
-    '闭环优化',
+    '双轴反射镜的闭环对准',
     '测量怎样更新下一次设置',
     '光路与反馈占上半，预测和路径共用下半',
     '传感器、目标函数、迭代轨迹',
@@ -57,16 +59,16 @@ const specs = [
   [
     'thermal-storage-wheel',
     'thermal-wheel',
-    '综述圆盘',
+    '储热机制与代表性介质',
     '不同储能方法如何分类',
-    '中央主题，径向类别，外围工程应用',
+    '左侧按储热机制和介质分区，右侧三行依次给出同类归一化曲线',
     '分类树、实例与来源',
     '非计量扇区不表示占比',
   ],
   [
     'terrain-architecture',
     'terrain-architecture',
-    '空间场与模型',
+    '高程场重建的多尺度编码器与解码器',
     '地形如何进入预测模型',
     '左侧三维地形，中段并行编码，右侧预测',
     '高程、投影、模型输入及输出',
@@ -75,16 +77,16 @@ const specs = [
   [
     'diffraction-workflow',
     'diffraction-workflow',
-    '衍射工作流',
+    '粉末衍射谱的精修与核验',
     '采集信号如何支持结构判读',
-    '依次阅读采集、谱图和结构面板',
+    '左侧采集和拟合流程，右侧衍射谱与同轴残差',
     '角度、强度、索引和结构模型',
     '峰归属必须有独立证据',
   ],
   [
     'apparatus-section',
     'hybrid',
-    '三维装置剖面',
+    '毛细浸润装置的三维剖面',
     '样品池内界面如何移动',
     '左侧三维样品池定位湿润前沿，右上为高度随时间变化，右下检验平方关系',
     'section.mjs 的 front、相机及实测 CSV',
@@ -93,7 +95,7 @@ const specs = [
   [
     'microstructure',
     'hybrid',
-    '材料微结构',
+    '从孔隙形貌到毛细压力',
     '局部形态与宏观结构怎样对应',
     '上排由同源裁剪追到液面接触角，下排用半径与时间两套独立横轴比较压力和高度',
     '原始显微图、ROI、模型和尺度',
@@ -102,7 +104,7 @@ const specs = [
   [
     'graphical-abstract',
     'hybrid',
-    '图形摘要',
+    '毛细传输的多尺度图形摘要',
     '如何串联装置、结构和响应',
     '上排从装置到孔隙和弯月面，下排将等比例截面的三帧前沿与动态模型并列',
     '模型、概念材质与 CSV',
@@ -111,7 +113,7 @@ const specs = [
   [
     'image-data',
     'hybrid',
-    '图像与定量联合排版',
+    '浸润前沿的时序变化',
     '形态观察如何与定量结论并列',
     '上排固定颗粒位置比较五个时间点，下排同一数据作原坐标与平方变换',
     '配对图像、变量和原始数据',
@@ -119,12 +121,55 @@ const specs = [
   ],
 ]
 const index = []
-for (const [id, source, name, question, composition, slots, avoid] of specs) {
+const selected = new Set(process.argv.slice(2))
+const catalog = disciplines.flatMap(({ id, en, zh, legacy, studies }) => {
+  const entries = [
+    ...legacy.map((key) => specs.find((s) => s[0] === key)),
+    ...studies.map((s) => [s.id, 'atlas', loc(s.title, 'zh'), s.question, '', s.slots, s.avoid]),
+  ]
+  if (entries.length < 4) throw Error('Incomplete discipline ' + id)
+  return entries.map((entry) => ({ discipline: { id, en, zh }, entry }))
+})
+const ids = new Set(catalog.map(({ entry }) => entry[0]))
+if (
+  ids.size !== catalog.length ||
+  specs.some(([id]) => !ids.has(id)) ||
+  [...selected].some((id) => !ids.has(id))
+)
+  throw Error('Duplicate, missing or unknown figure')
+for (const {
+  discipline,
+  entry: [id, source, name, question, composition, slots, avoid],
+} of catalog) {
   const folder = join(root, 'templates', id)
   mkdirSync(folder, { recursive: true })
-  const code = source === 'hybrid' ? 'hybrid.mjs' : 'plotfig-' + source + '.js'
+  const study = atlas.get(id)
+  const code = study
+    ? 'atlas/' + discipline.id + '.js'
+    : source === 'hybrid'
+      ? 'hybrid.mjs'
+      : 'plotfig-' + source + '.js'
+  const guide = id + '/guide.json'
+  const record = (meta) =>
+    index.push({
+      id,
+      discipline,
+      name,
+      title: meta.title,
+      question,
+      code,
+      guide,
+      preview: id + '/preview.png',
+      panels: meta.panels.length,
+    })
+  if (selected.size && !selected.has(id)) {
+    record(JSON.parse(readFileSync(join(folder, 'guide.json'), 'utf8')))
+    continue
+  }
   const meta = {
     id,
+    discipline,
+    license: 'AGPL-3.0-only',
     name,
     question,
     composition,
@@ -141,13 +186,15 @@ for (const [id, source, name, question, composition, slots, avoid] of specs) {
       '从 ' +
       slots +
       ' 提取新对象，保留标注和轴为 SVG。' +
-      (source === 'hybrid'
-        ? '使用 section.mjs 或 GLB 生成空间层，局部位图单独归档。'
-        : '对照源代码中的绘图函数及 sample-captions，替换原始参数和数据。'),
+      (study
+        ? '按 ID 找到对应 study，替换参数、数据和图注，并核对每一组坐标与标尺。'
+        : source === 'hybrid'
+          ? '使用 section.mjs 或 GLB 生成空间层，局部位图单独归档。'
+          : '对照源代码中的绘图函数及 sample-captions，替换原始参数和数据。'),
     provenance:
       source === 'hybrid'
         ? '示例数据由 h = 2√t 计算后取至两位小数，非实测。压力计算假定表面张力 72 mN/m。剖面时间序列为固定 Voronoi 颗粒场叠加带微扰的模型前沿，显示高度 6 mm。若使用 porous.png，须说明其为生成式 AI 概念图，禁止用作显微证据。'
-        : '教学图例，数据和场景为模拟。',
+        : '教学图例，数据与场景由所列源码计算或模拟。' + (study?.scene ? '三维场景源码见 ' + study.scene + '。' : ''),
     exampleOnly: true,
     preview: 'preview.png',
     editable: ['zh.svg', 'en.svg'],
@@ -176,8 +223,9 @@ for (const [id, source, name, question, composition, slots, avoid] of specs) {
         .filter((l) => l.publicationRole === 'panel')
         .map((l) => ({ letter: l.text, x: +(l.x / b.width).toFixed(3), y: +(l.y / b.height).toFixed(3) }))
       meta.media = [...new Set(b.layers.map((l) => l.kind))]
-      meta.resources =
-        source === 'hybrid'
+      meta.resources = study
+        ? ['../atlas/pen.js', ...(study.scene ? ['../atlas/' + study.scene] : [])]
+        : source === 'hybrid'
           ? [
               '../../assets/illustration.csv',
               '../charts.mjs',
@@ -210,24 +258,39 @@ for (const [id, source, name, question, composition, slots, avoid] of specs) {
       meta.title =
         source === 'hybrid'
           ? {
-              'apparatus-section': 'Chamber cross-section',
-              microstructure: 'Pore morphology',
-              'graphical-abstract': 'Graphical abstract',
-              'image-data': 'Image and response',
+              'apparatus-section': 'Inside an imbibition chamber',
+              microstructure: 'From pore geometry to capillary pressure',
+              'graphical-abstract': 'A multiscale view of capillary transport',
+              'image-data': 'Tracking the wetting front',
             }[id]
           : b.title
     }
   }
+  if (study) meta.composition = meta.captions.zh
+  if (meta.panels.length < 3) throw Error('Missing panels in ' + id)
   write(join(folder, 'guide.json'), meta)
-  index.push({
-    id,
-    name,
-    title: meta.title,
-    question,
-    code,
-    guide: id + '/guide.json',
-    preview: id + '/preview.png',
-  })
+  record(meta)
 }
+if (index.filter((t) => t.panels === 3).length > index.length / 2) throw Error('Too many triptychs')
 write(join(root, 'templates/index.json'), index)
+const gallery = [
+  '# 跨学科组图 · Figure gallery',
+  '',
+  '图中数据和场景为模拟或示意，来源、使用限制与替换建议见各图说明。部分多孔材料示意使用了生成式 AI。',
+  '',
+]
+for (const field of disciplines) {
+  gallery.push(
+    '## ' + field.zh + ' · ' + field.en,
+    '',
+    '| 组图 | 研究问题 | 子图 | 文件 |',
+    '| --- | --- | --- | --- |',
+  )
+  for (const t of index.filter((t) => t.discipline.id === field.id))
+    gallery.push(
+      `| [${t.name}](${t.preview}) | ${t.question} | ${t.panels} | [中文](${t.id}/zh.svg) · [English](${t.id}/en.svg) · [说明](${t.guide}) · [源码](${t.code}) |`,
+    )
+  gallery.push('')
+}
+writeFileSync(join(root, 'templates/README.md'), gallery.join('\n'))
 rmSync(temp, { recursive: true, force: true })

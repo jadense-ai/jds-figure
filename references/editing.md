@@ -1,6 +1,8 @@
 # 画板、素材与脚本
 
-工程路径均相对于 .jds-figure/。project.json 登记素材及来源，canvas.json 保存布局、选区及请求，figures/ 保存当前画板，history/ 保存按画板递增的版本，proposals/ 记录选稿。对 assets/ 内容寻址文件只读，更新时重新导入。直接编写源代码及 JSON 后通过 CLI 提交，避免并发覆盖。
+工程路径均相对于 .jds-figure/。project.json 登记素材及来源，canvas.json 保存布局、选区、协作偏好与反馈，figures/ 保存当前画板，history/ 保存按画板递增的版本，proposals/ 记录选稿。对 assets/ 内容寻址文件只读，更新时重新导入。直接编写源代码及 JSON 后通过 CLI 提交，避免并发覆盖。
+
+inventory.json 保存最近一次目录索引，planning.json 与 plans/ 分别保存当前规划和版本快照。画板的 figureId 关联规划图件，startPlan 记录首次提交时的规划版本，records/ 按画板保存检查、核对和导出记录。详见[规划与协作](planning.md)。
 
 ```json
 {"id":"setup","title":"Setup","kind":"artboard","width":900,"height":500,"printWidthMm":183,"background":"#ffffff","layers":[

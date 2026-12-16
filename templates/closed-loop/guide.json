@@ -1,15 +1,21 @@
 {
   "id": "closed-loop",
-  "name": "闭环优化",
+  "discipline": {
+    "id": "physics",
+    "en": "Physics & Optics",
+    "zh": "物理与光学"
+  },
+  "license": "AGPL-3.0-only",
+  "name": "双轴反射镜的闭环对准",
   "question": "测量怎样更新下一次设置",
   "composition": "光路与反馈占上半，预测和路径共用下半",
   "slots": "传感器、目标函数、迭代轨迹",
   "avoid": "时间顺序不得因排序改变",
   "code": "../plotfig-optimization-figure.js",
   "design": "对照同一序列的线型、符号、颜色和单位，保持跨面板一致。按最终印刷宽度换算 pt，依据目标刊 JSON 调整面板字母、字号和描边。",
-  "prompt": "闭环优化，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
+  "prompt": "双轴反射镜的闭环对准，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
   "strategy": "从 传感器、目标函数、迭代轨迹 提取新对象，保留标注和轴为 SVG。对照源代码中的绘图函数及 sample-captions，替换原始参数和数据。",
-  "provenance": "教学图例，数据和场景为模拟。",
+  "provenance": "教学图例，数据与场景由所列源码计算或模拟。",
   "exampleOnly": true,
   "preview": "preview.png",
   "editable": [

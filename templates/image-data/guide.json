@@ -1,13 +1,19 @@
 {
   "id": "image-data",
-  "name": "图像与定量联合排版",
+  "discipline": {
+    "id": "materials",
+    "en": "Materials Science",
+    "zh": "材料科学"
+  },
+  "license": "AGPL-3.0-only",
+  "name": "浸润前沿的时序变化",
   "question": "形态观察如何与定量结论并列",
   "composition": "上排固定颗粒位置比较五个时间点，下排同一数据作原坐标与平方变换",
   "slots": "配对图像、变量和原始数据",
   "avoid": "不同样品不得暗示一一对应",
   "code": "../hybrid.mjs",
   "design": "液相与动力学曲线用 #246598，固相用 #d6c5a5，ROI 框和界面用 #b33536。比较曲线同时区分虚实线。按最终印刷宽度换算 pt，依据目标刊 JSON 调整面板字母、字号和描边。",
-  "prompt": "图像与定量联合排版，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
+  "prompt": "浸润前沿的时序变化，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
   "strategy": "从 配对图像、变量和原始数据 提取新对象，保留标注和轴为 SVG。使用 section.mjs 或 GLB 生成空间层，局部位图单独归档。",
   "provenance": "示例数据由 h = 2√t 计算后取至两位小数，非实测。压力计算假定表面张力 72 mN/m。剖面时间序列为固定 Voronoi 颗粒场叠加带微扰的模型前沿，显示高度 6 mm。若使用 porous.png，须说明其为生成式 AI 概念图，禁止用作显微证据。",
   "exampleOnly": true,
@@ -59,5 +65,5 @@
     "../../assets/illustration.csv",
     "../charts.mjs"
   ],
-  "title": "Image and response"
+  "title": "Tracking the wetting front"
 }

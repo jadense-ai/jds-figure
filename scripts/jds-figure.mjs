@@ -36,17 +36,18 @@ import {
 import { publish, layout } from '../engine/render.js'
 import { isolated } from '../engine/browser.js'
 import { serve } from '../engine/server.js'
+import { indexMaterials, inventory, plan, reply, review, savePlan } from '../engine/planning.js'
 import { capabilities, generate } from '../providers/index.js'
 
 const options = {}
-for (const name of 'project id file source data brief journal column width version layer layers from port format dpi template language provider model prompt mask refs request ratio reason stage key browser'.split(
+for (const name of 'project id file source data brief journal column width version layer layers from port format dpi template discipline language provider model prompt mask refs request ratio reason stage key browser figure'.split(
   ' ',
 ))
   options[name] = { type: 'string' }
 for (const name of 'json open gray transparent fix force auto derive ai help'.split(' '))
   options[name] = { type: 'boolean' }
 const help =
-  'jds-figure <context|browser|init|serve|propose|choose|inspect|import|asset|generate|edit|redraw|layout|render|check|export|history|restore|templates|journals|stage> [--project DIR] [--browser PATH] [--id BOARD] [--json]  ·  references/cli.md'
+  'jds-figure <context|browser|init|serve|index|plan|reply|review|propose|choose|inspect|import|asset|generate|edit|redraw|layout|render|check|export|history|restore|templates|journals|stage> [--project DIR] [--browser PATH] [--id BOARD] [--json]  ·  references/cli.md'
 async function main() {
   const {
     values: a,
@@ -60,10 +61,15 @@ async function main() {
   const read = (file) => readFileSync(resolve(file))
   const input = (file) => json(resolve(file))
   if (cmd === 'journals') return arg ? journal(arg) : json(join(root, 'journals/index.json'))
-  if (cmd === 'templates')
-    return arg
-      ? json(local(root, 'templates/' + id(arg) + '/guide.json'))
-      : json(join(root, 'templates/index.json'))
+  if (cmd === 'templates') {
+    if (arg) return json(local(root, 'templates/' + id(arg) + '/guide.json'))
+    const catalog = json(join(root, 'templates/index.json'))
+    if (!a.discipline) return catalog
+    const field = a.discipline.trim().toLowerCase()
+    return catalog.filter(({ discipline }) =>
+      [discipline.id, discipline.en, discipline.zh].some((name) => name.toLowerCase() === field),
+    )
+  }
   if (cmd === 'context' && !existsSync(join(cwd, '.jds-figure/project.json')))
     return { initialized: false, capabilities }
   const dir = init(cwd)
@@ -72,6 +78,15 @@ async function main() {
   const selected = () => getBoard(dir, key)
   const layers = a.layers?.split(',') || []
   if (cmd === 'init' || cmd === 'context') return { ...context(dir), capabilities }
+  if (cmd === 'index') return a.file ? indexMaterials(dir, a.file) : inventory(dir, true)
+  if (cmd === 'plan') {
+    const revision = a.version == null ? undefined : Number(a.version)
+    if (!a.file) return plan(dir, revision)
+    const data = input(a.file)
+    return savePlan(dir, { ...data, reason: a.reason || data.reason }, revision)
+  }
+  if (cmd === 'reply') return reply(dir, a.id, a.reason)
+  if (cmd === 'review') return review(dir, key, Number(a.version), input(a.file))
   if (cmd === 'serve') {
     const server = await serve(dir, a)
     if (a.open) {
@@ -128,6 +143,7 @@ async function main() {
     return summary(
       await importFile(dir, a.file, {
         key: a.id,
+        figure: a.figure,
         source: attach(a.source, 'source'),
         data: attach(a.data, 'data'),
       }),

@@ -5,6 +5,7 @@ import { root, local, atomic, id, validate, journal, project, commit } from './s
 import { compose } from './compose.js'
 import { isolated, renderScenes, sceneResult } from './browser.js'
 import { pngDpi, tiff } from './print.js'
+import { recordOutput } from './planning.js'
 
 // Apply authored coordinates, retaining offsets of moved objects in both directions.
 function arrange(b, mm) {
@@ -145,6 +146,11 @@ async function measure({ width, height, mm, j }) {
     svg = document.querySelector('svg')
   // A curved baseline's bounding rectangle includes empty space between rings.
   const boxes = new Map()
+  for (const gradient of svg.querySelectorAll('linearGradient, radialGradient')) {
+    const stops = Array.from(gradient.querySelectorAll('stop'), (s) => s.offset.baseVal)
+    if (stops.some((offset, i) => i > 0 && offset < stops[i - 1]))
+      issues.push({ code: 'gradient-order', level: 'review', layer: gradient.id, detail: stops })
+  }
   function glyphBoxes(node, r, ctm) {
     if (!node.querySelector('textPath')) return [r]
     return Array.from({ length: node.getNumberOfChars() }, (_, i) => {
@@ -291,12 +297,14 @@ export async function publish(dir, original, opts = {}) {
     : local(dirname(dir), 'figures/' + key + '.' + format)
   if (format === 'zip') {
     atomic(out, pack(dir, true))
+    if (!opts.transient) recordOutput(dir, original, format, out)
     return { path: out }
   }
   if (format === 'glb') {
     const layer = original.layers.find((l) => l.kind === 'scene' && (!opts.layer || l.id === opts.layer))
     if (!layer) throw Error('No scene')
     atomic(out, await sceneResult(dir, layer, true))
+    if (!opts.transient) recordOutput(dir, original, format, out)
     return { path: out }
   }
   const { board, warnings } = await renderScenes(dir, validate(dir, original), opts.force)
@@ -319,6 +327,7 @@ export async function publish(dir, original, opts = {}) {
     }
   }
   atomic(out, format === 'svg' ? svg : rendered.bytes)
+  if (!opts.preview && !opts.transient) recordOutput(dir, b, format, out, issues.concat(rendered.issues))
   return {
     path: out,
     version: b.version,

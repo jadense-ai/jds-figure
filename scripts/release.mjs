@@ -43,6 +43,7 @@ async function mainPackage() {
   for (const item of [
     'SKILL.md',
     'README.md',
+    'README.zh-CN.md',
     'LICENSE',
     'assets',
     'engine',

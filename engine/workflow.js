@@ -20,12 +20,14 @@ import {
   write,
 } from './storage.js'
 import { layout, publish, structural } from './render.js'
+import { inventory, plan, progress, recordCheck } from './planning.js'
 import { parseLayeredSvg } from './plotfig-svg-import.js'
 import { importLegacy } from './compose.js'
 import { buildTemplateArtboard } from '../templates/plotfig-samples.js'
 import { PLOTFIG_TEMPLATES } from '../templates/plotfig-templates.js'
 import draw from '../templates/charts.mjs'
 import { hybrid, examples } from '../templates/hybrid.mjs'
+import generateStudy, { atlas } from '../templates/atlas/index.js'
 
 export const stage = (dir, value, extra = {}) =>
   update(dir, 'project.json', (p) => Object.assign(p, { stage: value, ...extra }))
@@ -52,6 +54,10 @@ export const summary = (b) => ({
   title: b.title,
   version: b.version,
   proposal: b.proposal,
+  figureId: b.figureId,
+  startPlan: b.startPlan,
+  rationale: b.rationale,
+  tradeoff: b.tradeoff,
   layers: b.layers.length,
   source: b.source,
   data: b.data,
@@ -60,13 +66,31 @@ export const summary = (b) => ({
 })
 export function context(dir) {
   const errors = []
-  return { project: project(dir), canvas: canvas(dir), boards: boards(dir, errors).map(summary), errors }
+  const list = boards(dir, errors).map(summary)
+  return {
+    project: project(dir),
+    canvas: canvas(dir),
+    boards: list,
+    inventory: inventory(dir),
+    workflow: progress(dir, list),
+    errors,
+  }
 }
 const saveSource = (dir, file, type = 'source') =>
   asset(dir, readFileSync(join(root, file)), basename(file), { type })
 export const readRows = (dir, path) =>
   path && parse(readFileSync(local(dir, path)), { bom: true, skip_empty_lines: true, trim: true })
 export function makeTemplate(dir, key, language = 'en') {
+  if (atlas.has(key)) {
+    const { scene } = atlas.get(key)
+    const files = scene ? [saveSource(dir, 'templates/atlas/' + scene)] : []
+    return {
+      ...generateStudy({ board: { sampleTemplateId: key, sampleEdition: language, files } }),
+      id: 'sample-' + uid(),
+      source: saveSource(dir, 'dist/atlas.mjs'),
+      files,
+    }
+  }
   if (!examples.includes(key)) {
     if (!PLOTFIG_TEMPLATES.some((t) => t.id === key)) throw Error('Unknown template')
     const generatorId = 'sample-' + key
@@ -98,7 +122,11 @@ export function makeTemplate(dir, key, language = 'en') {
     files: [saveSource(dir, 'templates/charts.mjs'), scene, image],
   }
 }
-export async function propose(dir, { brief, data, drafts, journal, language = 'en', column } = {}) {
+export async function propose(dir, { brief, data, drafts, journal, language = 'en', column, figure } = {}) {
+  const planning = plan(dir)
+  brief ??= planning.brief.question
+  column ??= planning.brief.column || undefined
+  const figureId = figure || planning.core || undefined
   const round = uid(),
     rows = readRows(dir, data)
   if (drafts && (!Array.isArray(drafts) || drafts.length !== 3)) throw Error('Supply three draft boards')
@@ -118,13 +146,25 @@ export async function propose(dir, { brief, data, drafts, journal, language = 'e
   const out = []
   stage(dir, 'proposing', { brief, round })
   for (const input of inputs) {
-    let b = { data, ...input, id: 'draft-' + round + '-' + (out.length + 1), proposal: round, version: 0 }
-    if (journal) b = layout(b, journal, column)
+    let b = {
+      data,
+      figureId,
+      ...input,
+      id: 'draft-' + round + '-' + (out.length + 1),
+      proposal: round,
+      version: 0,
+    }
+    const profile = journal || (!b.journal && planning.brief.journal)
+    if (profile) b = layout({ width: 900, height: 500, printWidthMm: 183, ...b }, profile, column)
     b = addBoard(dir, b, 'propose')
     const result = await publish(dir, b, { preview: true, dpi: 120 })
     if (!result.path) throw Error(JSON.stringify(result.issues))
     out.push({ ...summary(getBoard(dir, b.id)), path: result.path })
-    write(local(dir, 'proposals/' + round + '.json'), { round, brief, boards: out.map(({ path, ...s }) => s) })
+    write(local(dir, 'proposals/' + round + '.json'), {
+      round,
+      brief,
+      boards: out.map(({ path, ...s }) => s),
+    })
   }
   stage(dir, 'review')
   return out
@@ -183,7 +223,13 @@ export async function redraw(dir, b, { data, source, board } = {}) {
       board: structuredClone(b),
     })
   }
-  const drawn = { ...b, ...fresh, printWidthMm: b.printWidthMm, data: data || b.data, source: source || b.source }
+  const drawn = {
+    ...b,
+    ...fresh,
+    printWidthMm: b.printWidthMm,
+    data: data || b.data,
+    source: source || b.source,
+  }
   const prepared = b.journal || b.plateSizes ? layout(drawn, b.journal, 'double', b.printWidthMm) : drawn
   const next = regenerate(b, { ...prepared, edits: b.edits })
   return commit(dir, next, 'redraw', b.version)
@@ -197,11 +243,18 @@ export async function importSvg(dir, bytes) {
   )
 }
 
-export async function importFile(dir, file, { key, source, data, legacyAssets } = {}) {
+export async function importFile(dir, file, { key, source, data, legacyAssets, figure } = {}) {
   const bytes = readFileSync(file),
     ext = extname(file).toLowerCase()
   const original = asset(dir, bytes, basename(file), { type: 'import' })
-  const base = { id: key || 'figure-' + uid(), title: basename(file), original, source, data }
+  const base = {
+    id: key || 'figure-' + uid(),
+    title: basename(file),
+    original,
+    source,
+    data,
+    figureId: figure,
+  }
   if (ext === '.json') {
     const raw = json(file)
     if (raw.item || (raw.version === 1 && raw.exportedAt))
@@ -309,6 +362,11 @@ export async function changeImage(dir, b, layerId, mode) {
   return patch(dir, b.id, b.version, [{ id: layerId, set: { assetId } }])
 }
 export async function check(dir, b, fix = false) {
+  const report = await runCheck(dir, b, fix)
+  recordCheck(dir, b, report)
+  return report
+}
+async function runCheck(dir, b, fix) {
   const opts = { preview: true, check: true }
   try {
     const issues = structural(dir, b)

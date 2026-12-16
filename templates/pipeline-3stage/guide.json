@@ -1,15 +1,21 @@
 {
   "id": "pipeline-3stage",
-  "name": "仪器与测量",
+  "discipline": {
+    "id": "materials",
+    "en": "Materials Science",
+    "zh": "材料科学"
+  },
+  "license": "AGPL-3.0-only",
+  "name": "薄膜表面扫描与高度校正",
   "question": "扫描信号如何变成高度场",
   "composition": "装置到采样轨迹再到残差，保留右侧剖线",
   "slots": "探针、信号矩阵、扫描路径",
   "avoid": "不得混用校正前后色标",
   "code": "../plotfig-measurement-figure.js",
   "design": "对照同一序列的线型、符号、颜色和单位，保持跨面板一致。按最终印刷宽度换算 pt，依据目标刊 JSON 调整面板字母、字号和描边。",
-  "prompt": "仪器与测量，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
+  "prompt": "薄膜表面扫描与高度校正，仅生成独立的概念示意局部，白底、柔和漫射光，避免刻度、文字、标尺及水印。",
   "strategy": "从 探针、信号矩阵、扫描路径 提取新对象，保留标注和轴为 SVG。对照源代码中的绘图函数及 sample-captions，替换原始参数和数据。",
-  "provenance": "教学图例，数据和场景为模拟。",
+  "provenance": "教学图例，数据与场景由所列源码计算或模拟。",
   "exampleOnly": true,
   "preview": "preview.png",
   "editable": [

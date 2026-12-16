@@ -23,9 +23,13 @@ import { addBoard, changeImage, check, choose, makeTemplate, restore, stage, sum
 import { layout, publish } from './render.js'
 import { compose } from './compose.js'
 import { renderScenes } from './browser.js'
+import { collaboration, comment, inventory, plan, progress, savePlan } from './planning.js'
 
 async function mutate(dir, action, a) {
   const key = a.board
+  if (action === 'plan') return { saved: savePlan(dir, a.content, a.revision, 'user').revision }
+  if (action === 'collaboration') return collaboration(dir, a.mode)
+  if (action === 'comment') return comment(dir, a)
   if (action === 'selection' || action === 'position' || action === 'request') {
     const b = getBoard(dir, key)
     update(dir, 'canvas.json', (c) => {
@@ -64,6 +68,11 @@ async function mutate(dir, action, a) {
     return summary(restore(dir, key, a.file, action === 'derive', a.version))
   const b = getBoard(dir, key)
   if (b.version !== a.version) throw Error('Please refresh before editing')
+  if (action === 'link') {
+    const figureId = a.figureId ? id(a.figureId) : undefined
+    if (figureId && !plan(dir).figures.some((f) => f.id === figureId)) throw Error('Unknown figure in plan')
+    return summary(commit(dir, { ...b, figureId }, 'link figure to plan'))
+  }
   if (action === 'unmatte' || action === 'split' || action === 'extract')
     return summary(await changeImage(dir, b, a.layer, action))
   if (action === 'layout') return summary(commit(dir, layout(b, a.journal, a.column, a.width), 'layout'))
@@ -148,6 +157,8 @@ export async function serve(dir, { port = 0 } = {}) {
           list = boards(dir, errors)
         return reply({
           project: project(dir),
+          workflow: progress(dir, list),
+          inventory: inventory(dir, true),
           canvas: canvas(dir),
           errors,
           boards: list.map((b) => ({
@@ -160,6 +171,7 @@ export async function serve(dir, { port = 0 } = {}) {
         })
       }
       if (route === 'journal') return reply(json(local(root, 'journals/' + id(q.get('id')) + '.json')))
+      if (route === 'plan') return reply(plan(dir, Number(q.get('revision'))))
       const send = (type, bytes) => {
         res.setHeader('Content-Type', type)
         res.end(bytes)
@@ -184,12 +196,14 @@ export async function serve(dir, { port = 0 } = {}) {
       if (route === 'thumb')
         return send('image/png', readFileSync(local(root, 'templates/' + id(q.get('id')) + '/preview.png')))
       if (!route) return send('text/html;charset=utf-8', readFileSync(join(root, 'studio/index.html')))
+      if (route === 'jadense-logo.svg') return send('image/svg+xml', readFileSync(join(root, 'studio', route)))
       if (route === 'app.js') return send('text/javascript', readFileSync(join(root, 'dist/studio.js')))
       if (route === 'style.css') return send('text/css', readFileSync(join(root, 'studio/style.css')))
+      if (route === 'workspace.css') return send('text/css', readFileSync(join(root, 'studio/workspace.css')))
       res.writeHead(404)
       res.end()
     } catch (e) {
-      res.statusCode = e.branch ? 409 : 400
+      res.statusCode = e.branch || e.conflict ? 409 : 400
       reply({ error: e.message, branch: e.branch })
     }
   })

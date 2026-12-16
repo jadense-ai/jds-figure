@@ -305,6 +305,7 @@ export function diffractionWorkflow(d) {
   label(d, '−1°', x0 + 13, base + 2, 38, 12)
   label(d, 'Δ2θ', x0 + iw / 2, base + 2, 52, 12)
   label(d, '+1°', x0 + iw - 13, base + 2, 38, 12)
+  d.panel('c', 472, 247, ['同轴残差', 'Residual profile'])
   const Yres = (v) => 291 - v * 1070
   for (const v of [-0.03, 0, 0.03]) {
     d.line('residual tick', left - 4, Yres(v), right, Yres(v), v ? '#e1e6e4' : '#a1afae', 1)

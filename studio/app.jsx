@@ -1,38 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { resolveConnectorPoints } from '../engine/plotfig-geometry.js'
+import { Finding, Workspace, stages } from './workspace.jsx'
+import { Icon } from './icon.jsx'
+import wordmark from './jadense-wordmark.woff2' with { type: 'bytes' }
 
-const paths = {
-  boards: 'M3 4h18v16H3zM9 4v16',
-  settings: 'M3 4h18v16H3zM15 4v16',
-  undo: 'M8 5 3 10l5 5M4 10h10a6 6 0 0 1 6 6v3',
-  fit: 'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',
-  plus: 'M5 12h14M12 5v14',
-  minus: 'M5 12h14',
-  moon: 'M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z',
-  text: 'M4 7V4h16v3M12 4v16M8 20h8',
-  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
-  check: 'M3 12l6 6L21 5',
-  close: 'M6 6l12 12m0-12L6 18',
-  history: 'M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v6l4 2',
-}
-function Icon({ name }) {
+document.fonts.add(new FontFace('Jadense Wordmark', wordmark, { weight: '700' }))
+const compactCanvas = matchMedia('(max-width: 840px)')
+
+function Brand() {
   return (
-    <svg
-      aria-hidden="true"
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      fill="none"
-    >
-      <path d={paths[name]} />
-    </svg>
+    <strong className="brand">
+      <img src="jadense-logo.svg" width="32" height="30" alt="" />
+      Jadense
+    </strong>
   )
 }
+
 function Btn({ icon, title, children, ...props }) {
   return (
     <button title={title} aria-label={title} {...props}>
@@ -76,7 +60,8 @@ function Field({ name, value, change, type = 'text', ...attrs }) {
           if (e.key === 'Enter') e.currentTarget.blur()
         }}
         onBlur={(e) => {
-          if (e.target.value !== String(value)) change(type === 'number' ? Number(e.target.value) : e.target.value)
+          if (e.target.value !== String(value))
+            change(type === 'number' ? Number(e.target.value) : e.target.value)
         }}
         {...attrs}
       />
@@ -92,9 +77,25 @@ function Studio() {
   const [dark, theme] = useState(
     localStorage.dark ? localStorage.dark === 'true' : matchMedia('(prefers-color-scheme:dark)').matches,
   )
-  const [left, showLeft] = useState(innerWidth >= 840),
+  const [left, showLeft] = useState(!compactCanvas.matches),
     [right, showRight] = useState(false)
   const [stack, arrange] = useState(null)
+  const [screen, navigate] = useState(() => {
+    const entry = location.hash.slice(1)
+    return Object.hasOwn(
+      stages((en) => en),
+      entry,
+    )
+      ? entry
+      : undefined
+  })
+  const [feedback, showFeedback] = useState(null)
+  // Only the initial view of a project without a plan defaults to its canvas.
+  const active =
+    screen === undefined && !state?.workflow.plan.revision && state?.boards.length
+      ? 'canvas'
+      : (screen ?? state?.workflow.stage)
+  const editing = !!state && active === 'canvas'
   const [angles, rotate] = useState(null)
   const [viewport, move] = useState({ x: 0, y: 0, z: 1 }),
     [delta, drag] = useState(null)
@@ -108,6 +109,7 @@ function Studio() {
     [transparent, alpha] = useState(false),
     [preview, compare] = useState()
   const area = useRef(),
+    fitted = useRef(null),
     gesture = useRef(),
     first = useRef(true),
     generation = useRef(0),
@@ -145,8 +147,19 @@ function Studio() {
     localStorage.dark = dark
     document.documentElement.dataset.dark = String(dark)
   }, [lang, dark])
+  useEffect(() => {
+    const collapse = () => {
+      if (compactCanvas.matches) {
+        showLeft(false)
+        showRight(false)
+      }
+    }
+    compactCanvas.addEventListener('change', collapse)
+    return () => compactCanvas.removeEventListener('change', collapse)
+  }, [])
   function fit(items = list, s = state) {
     if (!items.length || !area.current) return
+    fitted.current = new Set(items.map((o) => o.id))
     const { clientWidth: w, clientHeight: h } = area.current
     if (w < 540 && items.length === 3 && items.every((o) => o.proposal)) {
       const z = Math.min(
@@ -175,17 +188,32 @@ function Studio() {
     move({ x: (w - width * z) / 2 - x * z, y: (h - height * z) / 2 - y * z - 8, z })
   }
   useEffect(() => {
-    const resize = () => {
-      const drafts = list.filter((o) => o.proposal && o.proposal === state?.project.round)
-      if (state?.project.stage === 'review' && drafts.length === 3) fit(drafts)
-      else if (state?.project.chosen === b?.id && b) fit([b])
-      else if (list.length) fit()
-    }
-    resize()
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-  }, [list.length, state?.project.stage === 'review', b?.plateSize])
+    const drafts = list.filter((o) => o.proposal && o.proposal === state?.project.round)
+    if (state?.project.stage === 'review' && drafts.length === 3) fit(drafts)
+    else if (state?.project.chosen === b?.id && b) fit([b])
+    else if (list.length) fit()
+  }, [list.length, state?.project.stage === 'review', b?.plateSize, editing])
+  // A sidebar changes the drawing area even when the browser size stays the same.
+  const resizeCanvas = useEffectEvent((dw, dh) => {
+    if (fitted.current) fit(list.filter((o) => fitted.current.has(o.id)))
+    else move((v) => ({ ...v, x: v.x + dw / 2, y: v.y + dh / 2 }))
+  })
+  useEffect(() => {
+    const stage = area.current
+    if (!stage) return
+    let { clientWidth: w, clientHeight: h } = stage
+    const observer = new ResizeObserver(() => {
+      const dw = stage.clientWidth - w
+      const dh = stage.clientHeight - h
+      w = stage.clientWidth
+      h = stage.clientHeight
+      if (dw || dh) resizeCanvas(dw, dh)
+    })
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [editing])
   function zoom(r, point) {
+    fitted.current = null
     const { width, height } = area.current.getBoundingClientRect()
     const { x, y, z } = viewport,
       nz = Math.min(8, Math.max(0.015, z * r))
@@ -199,7 +227,7 @@ function Studio() {
     popup(null)
     api('selection', { board: board.id, layers: selection }).catch(fail)
     if (enlarge) fit([board])
-    if (innerWidth < 840) showLeft(false)
+    if (compactCanvas.matches) showLeft(false)
   }
   async function run(action, args = {}, show = false) {
     working(true)
@@ -207,11 +235,14 @@ function Studio() {
     try {
       const result = await api(action, { board: b?.id, version: b?.version, ...args })
       const s = await refresh()
-      if (result.id && s && result.id !== b?.id) {
+      if (result.id && s && result.id !== b?.id && s.boards.some((o) => o.id === result.id)) {
         pick(result.id)
         select([])
         const created = s.boards.find((o) => o.id === result.id)
-        if (created) requestAnimationFrame(() => fit([created], s))
+        if (created) {
+          if (compactCanvas.matches) showLeft(false)
+          requestAnimationFrame(() => fit([created], s))
+        }
       }
       if (show || result.issues?.length) notify(result)
       return result
@@ -245,7 +276,8 @@ function Studio() {
   const undo = () => canUndo && run('undo')
   useEffect(() => {
     const keydown = (e) => {
-      if (e.target.closest('input,textarea,select')) return
+      if (document.querySelector('dialog[open]')) return
+      if (e.target.closest('input,textarea,select') || e.defaultPrevented) return
       if (e.key === 'Escape') {
         popup(null)
         compare(null)
@@ -253,7 +285,7 @@ function Studio() {
         showRight(false)
         return
       }
-      if (!b) return
+      if (!editing || !b || report || preview) return
       if (e.key === '0') fit()
       if (e.key === '1') fit([b])
       if (['+', '='].includes(e.key)) zoom(1.2)
@@ -315,8 +347,10 @@ function Studio() {
     if (!g) return
     const x = e.clientX - g.x,
       y = e.clientY - g.y
-    if (g.kind === 'pan') move({ ...g.viewport, x: g.viewport.x + x, y: g.viewport.y + y })
-    else drag({ x: x / viewport.z, y: y / viewport.z, kind: g.kind })
+    if (g.kind === 'pan') {
+      fitted.current = null
+      move({ ...g.viewport, x: g.viewport.x + x, y: g.viewport.y + y })
+    } else drag({ x: x / viewport.z, y: y / viewport.z, kind: g.kind })
   }
   function end() {
     const g = gesture.current
@@ -329,8 +363,12 @@ function Studio() {
       else if (g.kind === 'board')
         run('position', { board: g.o.id, x: pos(g.o).x + delta.x, y: pos(g.o).y + delta.y })
       else if (g.selection.length)
-        run('patch', { board: g.o.id, version: g.o.version, changes: shift(g.o, g.selection, delta.x, delta.y) })
-    } else if (innerWidth < 840 || !g.selection.length) fit([g.o])
+        run('patch', {
+          board: g.o.id,
+          version: g.o.version,
+          changes: shift(g.o, g.selection, delta.x, delta.y),
+        })
+    } else if (compactCanvas.matches || !g.selection.length) fit([g.o])
     else if (g.kind === 'layer') showRight(true)
   }
   const request = (intent) =>
@@ -374,492 +412,624 @@ function Studio() {
     reader.readAsDataURL(file)
     e.target.value = ''
   }
-  if (!state) return <p role="status">{report?.error || t('Opening project…', '正在打开工程…')}</p>
+  if (!state)
+    return (
+      <div className="opening" role="status">
+        <Brand />
+        <p>{report?.error || t('Opening project…', '正在打开工程…')}</p>
+      </div>
+    )
   const tabs = [
     ['boards', t('Figures', '图件')],
     ['assets', t('Assets', '素材')],
     ['templates', t('Templates', '模板')],
     ['history', t('History', '历史')],
   ]
-  const status = {
-    brief: t('Brief', '需求'),
-    proposing: t('Drawing', '绘制中'),
-    review: t('Compare drafts', '方案对比'),
-    editing: t('Editing', '编辑中'),
-    delivered: t('Exported', '已导出'),
+  const openBoard = (board, download = false) => {
+    navigate('canvas')
+    focus(board)
+    if (board.width) requestAnimationFrame(() => fit([board]))
+    if (download) notify({ export: true })
   }
+  const openNotes = state.canvas.feedback?.filter((note) => !note.reply).length || 0
+  const live = state.workflow.stage
+  const follow = t('Follow progress', '跟随当前进度')
   return (
     <div className="studio">
       <header>
-        <Btn
-          icon="boards"
-          title={t('Resources', '资源栏')}
-          aria-pressed={left}
-          onClick={() => {
-            showLeft(!left)
-            if (innerWidth < 840) showRight(false)
-          }}
-        />
-        <strong>JDS Figure</strong>
-        <span className="project">{state.project.title}</span>
-        <span className="phase" role="status">
-          {busy ? t('Working…', '处理中…') : status[state.project.stage] || state.project.stage}
-        </span>
-        <span className="space" />
-        <Btn icon="undo" disabled={!canUndo} title={t('Undo', '撤销')} onClick={undo} />
-        <Btn
-          icon="history"
-          title={t('History', '历史版本')}
-          onClick={() => {
-            showLeft(true)
-            section('history')
-          }}
-        >
-          {b && 'v' + b.version}
-        </Btn>
-        <Btn icon="check" title={t('Check', '检查')} disabled={!b || busy} onClick={() => run('check', {}, true)}>
-          <span>{t('Check', '检查')}</span>
-        </Btn>
-        <Btn icon="download" title={t('Export', '导出')} disabled={!b} onClick={() => notify({ export: true })}>
-          <span>{t('Export', '导出')}</span>
-        </Btn>
-        <Btn onClick={() => locale(t('zh', 'en'))}>{t('中文', 'EN')}</Btn>
-        <Btn icon="moon" title={t('Theme', '主题')} onClick={() => theme(!dark)} />
-        <Btn
-          icon="settings"
-          title={t('Inspector', '检查器')}
-          aria-pressed={right}
-          onClick={() => {
-            showRight(!right)
-            if (innerWidth < 840) showLeft(false)
-          }}
-        />
-      </header>
-      <main>
-        {left && (
-          <aside className="library">
-            <nav>
-              {tabs.map(([name, str]) => (
-                <Btn key={name} aria-pressed={tab === name} onClick={() => section(name)}>
-                  {str}
-                </Btn>
-              ))}
-            </nav>
-            {tab === 'boards' && (
-              <>
-                <Btn
-                  className="wide"
-                  icon="plus"
-                  onClick={() => run('blank', { title: t('Figure', '图件') + ' ' + (list.length + 1) })}
-                >
-                  {t('New artboard', '新建画板')}
-                </Btn>
-                {list.map((o) => (
-                  <button className="card" key={o.id} aria-pressed={o === b} onClick={() => focus(o, [], true)}>
-                    <img src={view(o)} />
-                    <span>{o.title}</span>
-                  </button>
-                ))}
-              </>
-            )}
-            {tab === 'templates' &&
-              state.templates.map((o) => (
-                <button
-                  className="card"
-                  key={o.id}
-                  disabled={busy}
-                  onClick={() => run('template', { key: o.id, language: lang })}
-                >
-                  <img src={'thumb?id=' + o.id} loading="lazy" />
-                  <span>{t(o.title, o.name)}</span>
-                </button>
-              ))}
-            {tab === 'assets' && (
-              <>
-                <Btn className="wide" icon="plus" onClick={() => input.current.click()}>
-                  {t('Import image or GLB', '导入图片或 GLB')}
-                </Btn>
-                <input hidden ref={input} type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.glb" onChange={upload} />
-                {Object.values(state.project.assets).map((a) => (
-                  <button
-                    className="card"
-                    key={a.path}
-                    disabled={!b || !/\.(glb|png|jpe?g|webp|svg)$/.test(a.path)}
-                    onClick={() => place(a.path)}
-                  >
-                    {/^image\/(png|jpeg|webp)/.test(a.mime) && <img src={'asset?path=' + a.path} />}
-                    <span>{a.name}</span>
-                  </button>
-                ))}
-              </>
-            )}
-            {tab === 'history' &&
-              b?.history.map((h) => (
-                <section key={h.file}>
-                  <button className="card" onClick={() => compare(h)}>
-                    <img loading="lazy" src={view(b) + '&file=' + h.file} />
-                    <span>
-                      {h.branch ? t('Branch', '分支') : 'v' + h.version} · {h.reason}
-                    </span>
-                  </button>
-                  <div className="tools">
-                    <Btn onClick={() => run('restore', { file: h.file })}>{t('Restore', '恢复')}</Btn>
-                    <Btn onClick={() => run('derive', { file: h.file })}>{t('Duplicate', '派生')}</Btn>
-                  </div>
-                </section>
-              ))}
-          </aside>
-        )}
-        <div
-          className={stack ? 'stage stacked' : 'stage'}
-          ref={area}
-          onPointerDown={(e) => begin(e, null, 'pan')}
-          onPointerMove={advance}
-          onPointerUp={end}
-          onPointerCancel={() => {
-            drag(null)
-            gesture.current = null
-          }}
-          onWheel={(e) => {
-            const r = area.current.getBoundingClientRect()
-            zoom(Math.exp(-e.deltaY * 0.0014), [e.clientX - r.left, e.clientY - r.top])
-          }}
-        >
-          {state.errors?.length > 0 && (
-            <div className="warning" role="alert">
-              {state.errors.map((e) => e.file + ' · ' + e.error).join(' / ')}
-            </div>
-          )}
-          {!list.length && (
-            <div className="empty" onPointerDown={(e) => e.stopPropagation()}>
-              <h2>{t('Start a figure', '开始绘图')}</h2>
-              <p>{t('Agent drafts will appear here as they are saved.', 'AI 保存的方案会实时显示在这里。')}</p>
-              <div className="tools">
-                <Btn
-                  className="primary"
-                  onClick={() => {
-                    showLeft(true)
-                    section('templates')
-                  }}
-                >
-                  {t('Browse templates', '浏览模板')}
-                </Btn>
-                <Btn onClick={() => run('blank')}>{t('Blank artboard', '空白画板')}</Btn>
-              </div>
-            </div>
-          )}
-          {list.map((o) => {
-            if (stack && !stack[o.id]) return null
-            const active = o === b,
-              offset = active && delta?.kind === 'board' ? delta : { x: 0, y: 0 },
-              z = viewport.z
-            return (
-              <div
-                className={'board' + (active ? ' current' : '')}
-                key={o.id}
-                style={{
-                  left: viewport.x + (pos(o).x + offset.x) * z,
-                  top: viewport.y + (pos(o).y + offset.y) * z,
-                  width: o.width * z,
-                  height: o.height * z,
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  if (!active) focus(o)
-                  popup({
-                    left: Math.min(innerWidth - 195, e.clientX),
-                    top: Math.min(innerHeight - 230, e.clientY),
-                  })
-                }}
-              >
-                <button
-                  className="caption"
-                  onPointerDown={(e) => begin(e, o, 'board')}
-                  onClick={(e) => {
-                    if (!e.detail) focus(o, [], true)
-                  }}
-                >
-                  {o.proposal && (
-                    <b>{String.fromCharCode(65 + list.filter((d) => d.proposal === o.proposal).indexOf(o))}</b>
-                  )}
-                  {o.title}
-                </button>
-                <img draggable="false" alt={o.title} src={view(o)} onPointerDown={(e) => begin(e, o, 'layer')} />
-                {active &&
-                  o.layers
-                    .filter((k) => ids.includes(k.id))
-                    .map((k) => {
-                      const rect = bounds(k, o),
-                        d = delta?.kind === 'layer' ? delta : { x: 0, y: 0 }
-                      return (
-                        <i
-                          key={k.id}
-                          style={{
-                            left: (rect.x + d.x) * z,
-                            top: (rect.y + d.y) * z,
-                            width: rect.width * z,
-                            height: rect.height * z,
-                          }}
-                        />
-                      )
-                    })}
-                {o.proposal && (
-                  <Btn
-                    className="choose"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => run('choose', { board: o.id })}
-                  >
-                    {t('Choose draft', '选用此稿')}
+        <div className="identity">
+          <Brand />
+          <span className="product">JDS Figure</span>
+          <div className="project" title={state.project.title}>
+            <Icon name="folder" />
+            <span>{state.project.title}</span>
+          </div>
+          <div className="phase" role="status">
+            {busy
+              ? t('Working…', '处理中…')
+              : active !== live && (
+                  <Btn icon="follow" title={follow} onClick={() => navigate(null)}>
+                    {t('Back to ', '回到') + stages(t)[live]}
                   </Btn>
                 )}
-              </div>
-            )
-          })}
-          <div className="dock" onPointerDown={(e) => e.stopPropagation()}>
-            <Btn icon="fit" title={t('Fit all', '查看全貌')} onClick={() => fit()} />
-            <Btn icon="minus" title={t('Zoom out', '缩小')} onClick={() => zoom(0.8)} />
-            <Btn onClick={() => b && fit([b])}>{Math.round(viewport.z * 100)}%</Btn>
-            <Btn icon="plus" title={t('Zoom in', '放大')} onClick={() => zoom(1.25)} />
-            <Btn
-              icon="text"
-              title={t('Add label', '添加文字')}
-              disabled={!b}
-              onClick={() => add({ kind: 'text', text: t('Label', '标注'), fontSize: 17, color: '#172b35' })}
-            />
           </div>
         </div>
-        {right && b && (
-          <aside className="inspector">
-            <div className="tools">
-              <strong>{t('Inspector', '检查器')}</strong>
-              <span className="space" />
-              <Btn icon="close" title={t('Close', '收起')} onClick={() => showRight(false)} />
-            </div>
-            <section>
-              <label>
-                {t('Journal', '目标期刊')}
-                <select value={b.journal || ''} onChange={(e) => run('layout', { journal: e.target.value })}>
-                  <option value="">{t('Custom', '自定义')}</option>
-                  {state.journals.map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {j.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Field
-                name={t('Width (mm)', '印刷宽度 (mm)')}
-                value={b.printWidthMm}
-                type="number"
-                change={(width) => run('layout', { width, journal: b.journal })}
-              />
-              {b.journal && (
-                <div className="tools">
-                  {['single', 'double'].map((col, i) => (
-                    <Btn key={col} onClick={() => run('layout', { column: col, journal: b.journal })}>
-                      {i ? t('Double', '双栏') : t('Single', '单栏')}
-                    </Btn>
-                  ))}
-                  <a href={'journal?id=' + b.journal} target="_blank">
-                    {t('Guidelines', '期刊规范')}
-                  </a>
-                </div>
-              )}
-            </section>
-            {l && (
-              <section key={l.id}>
-                <strong>{l.name || l.kind}</strong>
-                {l.kind === 'text' && (
-                  <Field name={t('Label', '文字')} value={l.text} change={(text) => change({ text })} />
-                )}
-                {[
-                  'x',
-                  'y',
-                  'width',
-                  'height',
-                  'fontSize',
-                  'fontFamily',
-                  'color',
-                  'fill',
-                  'stroke',
-                  'strokeWidth',
-                  'rotation',
-                  ...(l.kind === 'scene' ? ['azimuth', 'elevation', 'distance', 'intensity'] : []),
-                ]
-                  .filter((k) => l[k] != null || ['azimuth', 'elevation', 'distance', 'intensity'].includes(k))
-                  .map((k) => (
-                    <Field
-                      key={k}
-                      name={t(
-                        k,
-                        {
-                          width: '宽度',
-                          height: '高度',
-                          fontSize: '字号',
-                          fontFamily: '字体',
-                          color: '颜色',
-                          fill: '填充',
-                          stroke: '描边',
-                          strokeWidth: '线宽',
-                          rotation: '旋转',
-                          azimuth: '方位角',
-                          elevation: '仰角',
-                          distance: '相机距离',
-                          intensity: '光强',
-                        }[k] || k,
-                      )}
-                      type={typeof l[k] === 'string' ? 'text' : 'number'}
-                      value={l[k] ?? { azimuth: 30, elevation: 22, distance: 6, intensity: 2.4 }[k]}
-                      change={(v) => change({ [k]: v })}
-                    />
-                  ))}
-                {l.kind === 'scene' && (
-                  <>
+        {editing && (
+          <div className="canvas-actions" role="group" aria-label={t('Canvas tools', '画布工具')}>
+            <Btn
+              icon="boards"
+              title={t('Resources', '资源栏')}
+              aria-pressed={left}
+              onClick={() => {
+                showLeft(!left)
+                if (compactCanvas.matches) showRight(false)
+              }}
+            />
+            <Btn icon="undo" disabled={!canUndo} title={t('Undo', '撤销')} onClick={undo} />
+            <Btn
+              icon="history"
+              title={t('History', '历史版本')}
+              onClick={() => {
+                showLeft(true)
+                if (compactCanvas.matches) showRight(false)
+                section('history')
+              }}
+            >
+              {b && <span>v{b.version}</span>}
+            </Btn>
+            <Btn
+              icon="check"
+              title={t('Check', '检查')}
+              disabled={!b || busy}
+              onClick={() => run('check', {}, true)}
+            >
+              <span>{t('Check', '检查')}</span>
+            </Btn>
+            <Btn
+              icon="download"
+              title={t('Export', '导出')}
+              disabled={!b}
+              onClick={() => notify({ export: true })}
+            >
+              <span>{t('Export', '导出')}</span>
+            </Btn>
+            <Btn
+              icon="settings"
+              title={t('Inspector', '检查器')}
+              disabled={!b}
+              aria-pressed={right}
+              onClick={() => {
+                showRight(!right)
+                if (compactCanvas.matches) showLeft(false)
+              }}
+            />
+          </div>
+        )}
+        <div className="studio-actions">
+          <div className="collaboration" title={t('Collaboration', '协作方式')}>
+            <Icon name="collaboration" />
+            <select
+              className="wf-mode"
+              aria-label={t('Collaboration', '协作方式')}
+              disabled={busy}
+              value={state.canvas.collaboration || 'default'}
+              onChange={(e) => run('collaboration', { mode: e.target.value })}
+            >
+              <option value="default">{t('Follow request', '按任务要求')}</option>
+              <option value="auto">{t('AI may choose', 'AI 自主推进')}</option>
+              <option value="outline">{t('Pause at outline', '规划后等我')}</option>
+              <option value="drafts">{t('Pause at drafts', '选稿时等我')}</option>
+            </select>
+            <Icon name="more" />
+          </div>
+          <Btn
+            icon="message"
+            className="feedback-btn"
+            title={t('Feedback', '反馈') + (openNotes ? ' · ' + openNotes : '')}
+            onClick={() => showFeedback(stages(t)[active])}
+          >
+            <span>{t('Feedback', '反馈')}</span>
+            {!!openNotes && <b>{openNotes}</b>}
+          </Btn>
+          <Btn className="language" onClick={() => locale(t('zh', 'en'))}>
+            {t('中文', 'EN')}
+          </Btn>
+          <Btn icon={dark ? 'sun' : 'moon'} title={t('Theme', '主题')} onClick={() => theme(!dark)} />
+        </div>
+      </header>
+      <Workspace
+        {...{ state, t, active, navigate, run, api, busy, openBoard, feedback, showFeedback, view, refresh }}
+      />
+      {editing && (
+        <main>
+          {left && (
+            <aside className="library">
+              <nav>
+                {tabs.map(([name, str]) => (
+                  <Btn key={name} aria-pressed={tab === name} onClick={() => section(name)}>
+                    {str}
+                  </Btn>
+                ))}
+              </nav>
+              {tab === 'boards' && (
+                <>
+                  <Btn
+                    className="wide"
+                    icon="plus"
+                    onClick={() => run('blank', { title: t('Figure', '图件') + ' ' + (list.length + 1) })}
+                  >
+                    {t('New artboard', '新建画板')}
+                  </Btn>
+                  {list.map((o) => (
                     <button
-                      className="orbit wide"
-                      disabled={busy || l.locked}
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId)
-                        rotate({
-                          x: e.clientX,
-                          y: e.clientY,
-                          azimuth: l.azimuth ?? 30,
-                          elevation: l.elevation ?? 22,
-                        })
-                      }}
-                      onPointerMove={(e) => {
-                        if (angles && e.currentTarget.hasPointerCapture(e.pointerId))
-                          rotate({
-                            ...angles,
-                            azimuth: (l.azimuth ?? 30) + e.clientX - angles.x,
-                            elevation: Math.min(89, Math.max(-89, (l.elevation ?? 22) + angles.y - e.clientY)),
-                          })
-                      }}
-                      onPointerCancel={() => rotate(null)}
-                      onPointerUp={() => {
-                        if (angles)
-                          run('orbit', { layer: l.id, azimuth: angles.azimuth, elevation: angles.elevation })
-                        rotate(null)
-                      }}
+                      className="card"
+                      key={o.id}
+                      aria-pressed={o === b}
+                      onClick={() => focus(o, [], true)}
                     >
-                      {angles
-                        ? Math.round(angles.azimuth) + '° / ' + Math.round(angles.elevation) + '°'
-                        : t('Drag to orbit · release to render', '拖动旋转视角，松开渲染')}
+                      <img src={view(o)} alt="" />
+                      <span>{o.title}</span>
                     </button>
-                    {Object.entries(l.params || {}).map(([key, value]) => (
+                  ))}
+                </>
+              )}
+              {tab === 'templates' &&
+                state.templates.map((o) => (
+                  <button
+                    className="card"
+                    key={o.id}
+                    disabled={busy}
+                    onClick={() => run('template', { key: o.id, language: lang })}
+                  >
+                    <img src={'thumb?id=' + o.id} alt="" loading="lazy" />
+                    <span>{t(o.title, o.name)}</span>
+                  </button>
+                ))}
+              {tab === 'assets' && (
+                <>
+                  <Btn className="wide" icon="plus" onClick={() => input.current.click()}>
+                    {t('Import image or GLB', '导入图片或 GLB')}
+                  </Btn>
+                  <input
+                    hidden
+                    ref={input}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,.svg,.glb"
+                    onChange={upload}
+                  />
+                  {Object.values(state.project.assets).map((a) => (
+                    <button
+                      className="card"
+                      key={a.path}
+                      disabled={!b || !/\.(glb|png|jpe?g|webp|svg)$/.test(a.path)}
+                      onClick={() => place(a.path)}
+                    >
+                      {/^image\/(png|jpeg|webp)/.test(a.mime) && <img src={'asset?path=' + a.path} />}
+                      <span>{a.name}</span>
+                    </button>
+                  ))}
+                </>
+              )}
+              {tab === 'history' &&
+                b?.history.map((h) => (
+                  <section key={h.file}>
+                    <button className="card" onClick={() => compare(h)}>
+                      <img loading="lazy" src={view(b) + '&file=' + h.file} />
+                      <span>
+                        {h.branch ? t('Branch', '分支') : 'v' + h.version} · {h.reason}
+                      </span>
+                    </button>
+                    <div className="tools">
+                      <Btn onClick={() => run('restore', { file: h.file })}>{t('Restore', '恢复')}</Btn>
+                      <Btn onClick={() => run('derive', { file: h.file })}>{t('Duplicate', '派生')}</Btn>
+                    </div>
+                  </section>
+                ))}
+            </aside>
+          )}
+          <div
+            className={stack ? 'stage stacked' : 'stage'}
+            ref={area}
+            onPointerDown={(e) => begin(e, null, 'pan')}
+            onPointerMove={advance}
+            onPointerUp={end}
+            onPointerCancel={() => {
+              drag(null)
+              gesture.current = null
+            }}
+            onWheel={(e) => {
+              const r = area.current.getBoundingClientRect()
+              zoom(Math.exp(-e.deltaY * 0.0014), [e.clientX - r.left, e.clientY - r.top])
+            }}
+          >
+            {state.errors?.length > 0 && (
+              <div className="warning" role="alert">
+                {state.errors.map((e) => e.file + ' · ' + e.error).join(' / ')}
+              </div>
+            )}
+            {!list.length && (
+              <div className="empty" onPointerDown={(e) => e.stopPropagation()}>
+                <h2>{t('Start a figure', '开始绘图')}</h2>
+                <p>
+                  {t('Agent drafts will appear here as they are saved.', 'AI 保存的方案会实时显示在这里。')}
+                </p>
+                <div className="tools">
+                  <Btn
+                    className="primary"
+                    onClick={() => {
+                      showLeft(true)
+                      section('templates')
+                    }}
+                  >
+                    {t('Browse templates', '浏览模板')}
+                  </Btn>
+                  <Btn onClick={() => run('blank')}>{t('Blank artboard', '空白画板')}</Btn>
+                </div>
+              </div>
+            )}
+            {list.map((o) => {
+              if (stack && !stack[o.id]) return null
+              const active = o === b,
+                offset = active && delta?.kind === 'board' ? delta : { x: 0, y: 0 },
+                z = viewport.z
+              return (
+                <div
+                  className={'board' + (active ? ' current' : '')}
+                  key={o.id}
+                  style={{
+                    left: viewport.x + (pos(o).x + offset.x) * z,
+                    top: viewport.y + (pos(o).y + offset.y) * z,
+                    width: o.width * z,
+                    height: o.height * z,
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    if (!active) focus(o)
+                    popup({
+                      left: Math.max(0, Math.min(innerWidth - 195, e.clientX)),
+                      top: Math.max(0, Math.min(innerHeight - 230, e.clientY)),
+                    })
+                  }}
+                >
+                  <button
+                    className="caption"
+                    onPointerDown={(e) => begin(e, o, 'board')}
+                    onClick={(e) => {
+                      if (!e.detail) focus(o, [], true)
+                    }}
+                  >
+                    {o.proposal && (
+                      <b>
+                        {String.fromCharCode(65 + list.filter((d) => d.proposal === o.proposal).indexOf(o))}
+                      </b>
+                    )}
+                    {o.title}
+                  </button>
+                  <img
+                    draggable="false"
+                    alt={o.title}
+                    src={view(o)}
+                    onPointerDown={(e) => begin(e, o, 'layer')}
+                  />
+                  {active &&
+                    o.layers
+                      .filter((k) => ids.includes(k.id))
+                      .map((k) => {
+                        const rect = bounds(k, o),
+                          d = delta?.kind === 'layer' ? delta : { x: 0, y: 0 }
+                        return (
+                          <i
+                            key={k.id}
+                            style={{
+                              left: (rect.x + d.x) * z,
+                              top: (rect.y + d.y) * z,
+                              width: rect.width * z,
+                              height: rect.height * z,
+                            }}
+                          />
+                        )
+                      })}
+                  {o.proposal && (
+                    <Btn
+                      className="choose"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => run('choose', { board: o.id })}
+                    >
+                      {t('Choose draft', '选用此稿')}
+                    </Btn>
+                  )}
+                </div>
+              )
+            })}
+            <div className="dock" onPointerDown={(e) => e.stopPropagation()}>
+              <Btn icon="fit" title={t('Fit all', '查看全貌')} onClick={() => fit()} />
+              <Btn icon="minus" title={t('Zoom out', '缩小')} onClick={() => zoom(0.8)} />
+              <Btn onClick={() => b && fit([b])}>{Math.round(viewport.z * 100)}%</Btn>
+              <Btn icon="plus" title={t('Zoom in', '放大')} onClick={() => zoom(1.25)} />
+              <Btn
+                icon="text"
+                title={t('Add label', '添加文字')}
+                disabled={!b}
+                onClick={() =>
+                  add({ kind: 'text', text: t('Label', '标注'), fontSize: 17, color: '#172b35' })
+                }
+              />
+            </div>
+          </div>
+          {right && b && (
+            <aside className="inspector">
+              <div className="tools">
+                <strong>{t('Inspector', '检查器')}</strong>
+                <span className="space" />
+                <Btn icon="close" title={t('Close', '收起')} onClick={() => showRight(false)} />
+              </div>
+              <section>
+                {!!state.workflow.plan.figures.length && (
+                  <label>
+                    {t('Planned figure', '规划图件')}
+                    <select
+                      aria-label={t('Planned figure', '规划图件')}
+                      value={b.figureId || ''}
+                      disabled={busy}
+                      onChange={(e) => run('link', { figureId: e.target.value })}
+                    >
+                      <option value="">{t('Unlinked', '未关联')}</option>
+                      {state.workflow.plan.figures.map((f, i) => (
+                        <option value={f.id} key={f.id}>
+                          {i + 1} · {f.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  {t('Journal', '目标期刊')}
+                  <select
+                    value={b.journal || ''}
+                    onChange={(e) => run('layout', { journal: e.target.value })}
+                  >
+                    <option value="">{t('Custom', '自定义')}</option>
+                    {state.journals.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field
+                  name={t('Width (mm)', '印刷宽度 (mm)')}
+                  value={b.printWidthMm}
+                  type="number"
+                  change={(width) => run('layout', { width, journal: b.journal })}
+                />
+                {b.journal && (
+                  <div className="tools">
+                    {['single', 'double'].map((col, i) => (
+                      <Btn key={col} onClick={() => run('layout', { column: col, journal: b.journal })}>
+                        {i ? t('Double', '双栏') : t('Single', '单栏')}
+                      </Btn>
+                    ))}
+                    <a href={'journal?id=' + b.journal} target="_blank">
+                      {t('Guidelines', '期刊规范')}
+                    </a>
+                  </div>
+                )}
+              </section>
+              {l && (
+                <section key={l.id}>
+                  <strong>{l.name || l.kind}</strong>
+                  {l.kind === 'text' && (
+                    <Field name={t('Label', '文字')} value={l.text} change={(text) => change({ text })} />
+                  )}
+                  {[
+                    'x',
+                    'y',
+                    'width',
+                    'height',
+                    'fontSize',
+                    'fontFamily',
+                    'color',
+                    'fill',
+                    'stroke',
+                    'strokeWidth',
+                    'rotation',
+                    ...(l.kind === 'scene' ? ['azimuth', 'elevation', 'distance', 'intensity'] : []),
+                  ]
+                    .filter(
+                      (k) => l[k] != null || ['azimuth', 'elevation', 'distance', 'intensity'].includes(k),
+                    )
+                    .map((k) => (
                       <Field
-                        key={key}
-                        name={key}
-                        value={value}
-                        type={typeof value === 'number' ? 'number' : 'text'}
-                        change={(v) => change({ params: { ...l.params, [key]: v } })}
+                        key={k}
+                        name={t(
+                          k,
+                          {
+                            width: '宽度',
+                            height: '高度',
+                            fontSize: '字号',
+                            fontFamily: '字体',
+                            color: '颜色',
+                            fill: '填充',
+                            stroke: '描边',
+                            strokeWidth: '线宽',
+                            rotation: '旋转',
+                            azimuth: '方位角',
+                            elevation: '仰角',
+                            distance: '相机距离',
+                            intensity: '光强',
+                          }[k] || k,
+                        )}
+                        type={typeof l[k] === 'string' ? 'text' : 'number'}
+                        value={l[k] ?? { azimuth: 30, elevation: 22, distance: 6, intensity: 2.4 }[k]}
+                        change={(v) => change({ [k]: v })}
                       />
                     ))}
-                    <Btn className="primary" disabled={busy} onClick={() => run('render')}>
-                      {t('Render view', '重新渲染视角')}
-                    </Btn>
-                  </>
-                )}
-                {l.kind === 'image' && (
-                  <>
-                    {l.assetId.endsWith('.png') && (
-                      <Btn onClick={() => run('unmatte', { layer: l.id })}>{t('Remove white', '去白底')}</Btn>
-                    )}
-                    {l.assetId.endsWith('.svg') && (
-                      <Btn onClick={() => run('split', { layer: l.id })}>{t('Split SVG', '拆分 SVG')}</Btn>
-                    )}
-                    {l.crop && l.assetId.endsWith('.png') && (
-                      <Btn onClick={() => run('extract', { layer: l.id })}>{t('Extract crop', '裁剪区拆层')}</Btn>
-                    )}
-                    {l.naturalWidth && (
-                      <>
-                        {Object.entries(
-                          l.crop || { x: 0, y: 0, width: l.naturalWidth, height: l.naturalHeight },
-                        ).map(([k, v]) => (
-                          <Field
-                            key={k}
-                            name={t('Crop ', '裁剪 ') + k}
-                            value={v}
-                            type="number"
-                            change={(newValue) =>
-                              change({
-                                crop: {
-                                  x: 0,
-                                  y: 0,
-                                  width: l.naturalWidth,
-                                  height: l.naturalHeight,
-                                  ...l.crop,
-                                  [k]: newValue,
-                                },
-                              })
-                            }
-                          />
-                        ))}
-                        <Btn onClick={() => change({ crop: null })}>{t('Reset crop', '还原裁剪')}</Btn>
-                      </>
-                    )}
-                  </>
-                )}
-                <div className="tools">
-                  <Btn onClick={() => change({ locked: !l.locked })}>
-                    {l.locked ? t('Unlock', '解锁') : t('Lock', '锁定')}
-                  </Btn>
-                  {ids.length > 1 && (
+                  {l.kind === 'scene' && (
                     <>
-                      <Btn onClick={() => change({ groupId: newId(), manualGroup: true })}>
-                        {t('Group', '编组')}
-                      </Btn>
-                      <Btn
-                        onClick={() =>
-                          add({ kind: 'connector', fromLayerId: ids[0], toLayerId: ids[1], stroke: '#385664' })
-                        }
+                      <button
+                        className="orbit wide"
+                        disabled={busy || l.locked}
+                        onPointerDown={(e) => {
+                          e.currentTarget.setPointerCapture(e.pointerId)
+                          rotate({
+                            x: e.clientX,
+                            y: e.clientY,
+                            azimuth: l.azimuth ?? 30,
+                            elevation: l.elevation ?? 22,
+                          })
+                        }}
+                        onPointerMove={(e) => {
+                          if (angles && e.currentTarget.hasPointerCapture(e.pointerId))
+                            rotate({
+                              ...angles,
+                              azimuth: (l.azimuth ?? 30) + e.clientX - angles.x,
+                              elevation: Math.min(
+                                89,
+                                Math.max(-89, (l.elevation ?? 22) + angles.y - e.clientY),
+                              ),
+                            })
+                        }}
+                        onPointerCancel={() => rotate(null)}
+                        onPointerUp={() => {
+                          if (angles)
+                            run('orbit', {
+                              layer: l.id,
+                              azimuth: angles.azimuth,
+                              elevation: angles.elevation,
+                            })
+                          rotate(null)
+                        }}
                       >
-                        {t('Connect', '连线')}
+                        {angles
+                          ? Math.round(angles.azimuth) + '° / ' + Math.round(angles.elevation) + '°'
+                          : t('Drag to orbit · release to render', '拖动旋转视角，松开渲染')}
+                      </button>
+                      {Object.entries(l.params || {}).map(([key, value]) => (
+                        <Field
+                          key={key}
+                          name={key}
+                          value={value}
+                          type={typeof value === 'number' ? 'number' : 'text'}
+                          change={(v) => change({ params: { ...l.params, [key]: v } })}
+                        />
+                      ))}
+                      <Btn className="primary" disabled={busy} onClick={() => run('render')}>
+                        {t('Render view', '重新渲染视角')}
                       </Btn>
                     </>
                   )}
-                  {l.groupId && (
-                    <Btn onClick={() => change({ groupId: null, manualGroup: false })}>{t('Ungroup', '解组')}</Btn>
+                  {l.kind === 'image' && (
+                    <>
+                      {l.assetId.endsWith('.png') && (
+                        <Btn onClick={() => run('unmatte', { layer: l.id })}>
+                          {t('Remove white', '去白底')}
+                        </Btn>
+                      )}
+                      {l.assetId.endsWith('.svg') && (
+                        <Btn onClick={() => run('split', { layer: l.id })}>{t('Split SVG', '拆分 SVG')}</Btn>
+                      )}
+                      {l.crop && l.assetId.endsWith('.png') && (
+                        <Btn onClick={() => run('extract', { layer: l.id })}>
+                          {t('Extract crop', '裁剪区拆层')}
+                        </Btn>
+                      )}
+                      {l.naturalWidth && (
+                        <>
+                          {Object.entries(
+                            l.crop || { x: 0, y: 0, width: l.naturalWidth, height: l.naturalHeight },
+                          ).map(([k, v]) => (
+                            <Field
+                              key={k}
+                              name={t('Crop ', '裁剪 ') + k}
+                              value={v}
+                              type="number"
+                              change={(newValue) =>
+                                change({
+                                  crop: {
+                                    x: 0,
+                                    y: 0,
+                                    width: l.naturalWidth,
+                                    height: l.naturalHeight,
+                                    ...l.crop,
+                                    [k]: newValue,
+                                  },
+                                })
+                              }
+                            />
+                          ))}
+                          <Btn onClick={() => change({ crop: null })}>{t('Reset crop', '还原裁剪')}</Btn>
+                        </>
+                      )}
+                    </>
                   )}
-                  <Btn onClick={() => request('redraw')}>{t('Ask AI to edit', '请求 AI 重绘')}</Btn>
-                </div>
-                {b.proposal && (
-                  <select
-                    value=""
-                    aria-label={t('Merge into', '融合到')}
-                    onChange={(e) => run('choose', { board: e.target.value, from: b.id, layers: ids })}
+                  <div className="tools">
+                    <Btn onClick={() => change({ locked: !l.locked })}>
+                      {l.locked ? t('Unlock', '解锁') : t('Lock', '锁定')}
+                    </Btn>
+                    {ids.length > 1 && (
+                      <>
+                        <Btn onClick={() => change({ groupId: newId(), manualGroup: true })}>
+                          {t('Group', '编组')}
+                        </Btn>
+                        <Btn
+                          onClick={() =>
+                            add({
+                              kind: 'connector',
+                              fromLayerId: ids[0],
+                              toLayerId: ids[1],
+                              stroke: '#385664',
+                            })
+                          }
+                        >
+                          {t('Connect', '连线')}
+                        </Btn>
+                      </>
+                    )}
+                    {l.groupId && (
+                      <Btn onClick={() => change({ groupId: null, manualGroup: false })}>
+                        {t('Ungroup', '解组')}
+                      </Btn>
+                    )}
+                    <Btn onClick={() => request('redraw')}>{t('Ask AI to edit', '请求 AI 重绘')}</Btn>
+                  </div>
+                  {b.proposal && (
+                    <select
+                      value=""
+                      aria-label={t('Merge into', '融合到')}
+                      onChange={(e) => run('choose', { board: e.target.value, from: b.id, layers: ids })}
+                    >
+                      <option value="">{t('Merge selection into…', '将选区融合到…')}</option>
+                      {list
+                        .filter((o) => o.proposal === b.proposal && o !== b)
+                        .map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.title}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                </section>
+              )}
+              <h3>
+                {t('Layers', '图层')} · {b.layers.length}
+              </h3>
+              {b.layers
+                .slice()
+                .reverse()
+                .map((k) => (
+                  <Btn
+                    className="layer"
+                    key={k.id}
+                    aria-pressed={ids.includes(k.id)}
+                    onClick={(e) => focus(b, e.shiftKey ? [...new Set([...ids, k.id])] : [k.id])}
                   >
-                    <option value="">{t('Merge selection into…', '将选区融合到…')}</option>
-                    {list
-                      .filter((o) => o.proposal === b.proposal && o !== b)
-                      .map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.title}
-                        </option>
-                      ))}
-                  </select>
-                )}
-              </section>
-            )}
-            <h3>
-              {t('Layers', '图层')} · {b.layers.length}
-            </h3>
-            {b.layers
-              .slice()
-              .reverse()
-              .map((k) => (
-                <Btn
-                  className="layer"
-                  key={k.id}
-                  aria-pressed={ids.includes(k.id)}
-                  onClick={(e) => focus(b, e.shiftKey ? [...new Set([...ids, k.id])] : [k.id])}
-                >
-                  {k.text || k.name || k.id}
-                </Btn>
-              ))}
-          </aside>
-        )}
-      </main>
+                    {k.text || k.name || k.id}
+                  </Btn>
+                ))}
+            </aside>
+          )}
+        </main>
+      )}
       {menu && (
         <div className="menu" style={menu}>
           {[
@@ -946,10 +1116,8 @@ function Studio() {
                     report.message ||
                     t('Findings', '检查项') + ' · ' + (report.issues?.length || 0)}
                 </p>
-                {report.issues?.map((i, k) => (
-                  <p key={k}>
-                    <b>{i.code}</b> {i.layer} {JSON.stringify(i.detail || i.message || i.with || i.actual)}
-                  </p>
+                {report.issues?.map((issue, k) => (
+                  <Finding key={k} issue={issue} t={t} />
                 ))}
                 {report.unchecked && (
                   <p>

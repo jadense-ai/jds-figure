@@ -277,7 +277,7 @@ test('mixed proposals, projected labels, no-WebGL recovery, GLB, physical print 
     false,
   )
 })
-test('archived generators reproduce all twelve templates after relocation', async (t) => {
+test('archived generators reproduce every gallery template after relocation', async (t) => {
   const dir = init(workspace(t))
   const samples = []
   for (const { id } of json(join(root, 'templates/index.json')))
@@ -291,15 +291,40 @@ test('archived generators reproduce all twelve templates after relocation', asyn
     assert.equal(compose(dest, copy), compose(dir, b), b.title)
   }
 })
+test('template lookup accepts a stable key and the bilingual discipline names', () => {
+  const lookup = (label) => JSON.parse(execFileSync(process.execPath,
+    [join(root, 'scripts/jds-figure.mjs'), 'templates', '--discipline', label, '--json'], { encoding: 'utf8' }))
+  const optics = lookup('physics')
+  assert.ok(optics.some(t => t.id === 'fourier-bench'))
+  assert.ok(optics.every(t => t.discipline.id === 'physics'))
+  assert.deepEqual(lookup('Physics & Optics'), optics)
+  assert.deepEqual(lookup('物理与光学'), optics)
+})
 test('journal gallery contains bilingual vector sources and real high-resolution previews', () => {
   const catalog = json(join(root, 'templates/index.json'))
-  assert.equal(catalog.length, 12)
+  assert.equal(new Set(catalog.map(t => t.id)).size, catalog.length)
+  const fields = Map.groupBy(catalog, t => t.discipline.en)
+  assert.deepEqual([...fields.keys()], [
+    'Materials Science', 'Environmental Science', 'Physics & Optics', 'Computer Science',
+    'Earth Science', 'Energy & Engineering', 'Chemistry', 'Life Sciences', 'Medicine', 'Social Sciences',
+  ])
+  for (const [name, group] of fields) assert.ok(group.length >= 4, name)
+  assert.ok(catalog.filter(t => t.panels === 3).length * 2 <= catalog.length)
   for (const t of catalog) {
     const p = join(root, 'templates', t.id)
+    const guide = json(join(p, 'guide.json'))
+    assert.deepEqual(guide.discipline, t.discipline)
+    assert.ok(t.panels >= 3 && t.panels === guide.panels.length, t.id)
+    assert.equal(guide.panels.map(panel => panel.letter).join(''), 'abcdefghijklmnopqrstuvwxyz'.slice(0,t.panels))
+    assert.equal(guide.print.widthMm, 183)
+    assert.ok(guide.print.heightMm <= 170 && guide.print.textPt[0] >= 5 && guide.print.textPt[1] <= 7)
     assert.ok(readFileSync(join(p, 'preview.png')).readUInt32BE(16) >= 2000)
-    assert.ok(existsSync(join(p, json(join(p, 'guide.json')).code)))
+    assert.equal(join(p, guide.code), join(root, 'templates', t.code))
+    for (const resource of [guide.code, ...guide.resources]) assert.ok(existsSync(join(p, resource)), resource)
     for (const locale of ['en', 'zh']) {
       const svg = readFileSync(join(p, locale + '.svg'), 'utf8')
+      assert.ok(guide.captions[locale] && svg.includes('<desc>'), t.id)
+      assert.doesNotMatch(svg, /\b(NaN|Infinity|undefined)\b/)
       assert.match(svg, /<text/)
       assert.doesNotMatch(svg, /Illustrative model|AI illustration|AI 示意|非实验观测/)
     }

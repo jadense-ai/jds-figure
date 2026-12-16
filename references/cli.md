@@ -5,7 +5,12 @@
 ```sh
 jds-figure context --json
 jds-figure init
+jds-figure index --file data --json
+jds-figure plan --file brief.json --json
+jds-figure plan --file outline.json --version 1 --reason "说明阅读顺序与证据" --json
+jds-figure plan --json
 jds-figure templates
+jds-figure templates --discipline "Physics & Optics" --json
 jds-figure templates graphical-abstract
 jds-figure journals nature
 jds-figure propose --brief "Wetting front" --data measurements.csv --journal nature
@@ -14,8 +19,14 @@ jds-figure choose --id DRAFT --reason "以时间为共同横轴"
 jds-figure inspect --id FIGURE
 jds-figure render --id FIGURE
 jds-figure check --id FIGURE --fix
+jds-figure review --id FIGURE --version 3 --file review.json
+jds-figure reply --id NOTE --reason "已按反馈调整并核对"
 jds-figure export --id FIGURE --format svg,pdf,png,tiff,zip --dpi 600
 ```
+
+从[组图样例库](../templates/README.md)选择研究问题。`templates --discipline` 接受目录中的学科 ID、中英文全名，例如 `physics`、`物理与光学` 或 `"Physics & Optics"`。用 `templates fourier-bench` 核对图注和图源，再用 `propose --template fourier-bench --language zh` 在工程中创建可重绘的教学画板。
+
+索引、规划及核对记录的参数和完整示例见[规划与协作](planning.md)。版本号请从当前工程读取，规划和每块画板分别计数。工作台直接保存的资料与大纲会创建新的规划版本，所有绘制命令仍可独立运行。
 
 - `stage editing` 等阶段持久化。`propose --file drafts.json` 接受三个完整画板组成的 JSON 数组。`propose --template image-data --language zh` 只用于创建可研究的样例。`choose --id A --from B --layers layer1,layer2` 选用 A 并以 B 的对象合并同名层。三稿继续保留。新一轮 propose 不覆盖上轮。
 - `import --file figure.svg --source draw.py --data input.csv`、`import --file scene.mjs`、`import --file sample.glb` 或导入画板 JSON。`asset --file texture.png` 返回工程相对路径。`render --layers id1,id2` 单独渲染选区。`edit --id ID --version 3 --file changes.json --ai` 只提交 Agent 的改动。人工编辑省略 --ai。

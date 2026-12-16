@@ -41,6 +41,7 @@ copyFileSync(join(dir('@resvg/resvg-wasm'), 'index_bg.wasm'), join(dist, 'resvg.
 cpSync(dir('playwright-core'), join(dist, 'playwright'), { recursive: true })
 // Export self-contained, readable generators into the project alongside their input data.
 for (const [file, contents] of Object.entries({
+  atlas: "export { default } from './templates/atlas/index.js'",
   samples: `import {buildTemplateArtboard} from './templates/plotfig-samples.js'
     export default function({board:b}){
       return buildTemplateArtboard(b.sampleTemplateId,b.paletteId,b.generatorId,undefined,b.sampleEdition)
@@ -84,6 +85,8 @@ for (const [name, contents, platform] of [
     bundle: true,
     platform,
     format: 'esm',
+    // Include esbuild's fallback for browsers without Uint8Array.fromBase64.
+    target: name === 'studio' ? 'es2022' : 'esnext',
     mainFields: ['module', 'main'],
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },

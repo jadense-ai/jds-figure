@@ -1,10 +1,33 @@
+# Dependencies and generated builds
 node_modules/
 dist/
 dist-release/
 .cache/
+/site/index.html
+/site/templates/
+/site/offline/
+/site/assets/
+/site/engine/
+/site/LICENSE
+
+# Local development tools and hooks
+/.agents/
+/.codex/
+/.impeccable/
+
+# Local Agent projects and generated figures
+/test-project/
 .jds-figure/
 /figures/
 /capillary-transport/
+
+# Local configuration and credentials
 .env
 .env.*
 !.env.example
+
+# Runtime logs and operating system metadata
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

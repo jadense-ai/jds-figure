@@ -209,6 +209,10 @@ export function commit(dir, board, reason, base = board.version || 0) {
     const old = existsSync(file) ? json(file) : null
     const current = old?.version || 0
     const next = validate(dir, { ...board, version: current + 1, at: new Date().toISOString(), reason })
+    // Capture ordering inside the commit lock. Later plan edits cannot backdate this board.
+    const planning = local(dir, 'planning.json')
+    if (old) next.startPlan = old.startPlan
+    else next.startPlan = existsSync(planning) ? json(planning).revision : 0
     delete next.branch
     if (reason !== 'undo') delete next.undoCursor
     if (current !== base) {

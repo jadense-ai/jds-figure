@@ -659,6 +659,7 @@ function storageState(d, family, high, x, y) {
 }
 
 export function thermalWheel(d) {
+  d.panel('a', 10, 8, ['储热机制', 'Storage mechanisms'])
   const illustrations = [
     [stratified, 1.28, 295],
     [packed, 1.47, 310],
@@ -695,4 +696,27 @@ export function thermalWheel(d) {
   d.group('hub', ['储能循环', 'Storage cycle'])
   d.oval('hub boundary', 500, 500, 101, 101, paper, { stroke: '#c3cccd', strokeWidth: 1.4 })
   hub(d)
+  const curves = [
+    [[0,0],[1,1]],
+    [[0,0],[.24,.47],[.76,.47],[1,1]],
+    Array.from({length:81},(_,i)=>[i/80,1/(1+Math.exp(10*(.5-i/80)))]),
+  ]
+  families.forEach((f,k)=>{
+    const y=18+326*k, x=1090, w=342, h=198
+    const name=k===2?['反应进度','Reaction extent']:['温升','Temperature rise']
+    const quantity=k===2?['时间','Time']:['供热量','Heat input']
+    d.panel('bcd'[k],1017,y,f.title)
+    d.text(name,x-5,y,230,19,{fontWeight:700})
+    const b=y+245
+    for(const v of [0,.5,1]){
+      d.line('grid',x-6,b-v*h,x+w,b-v*h,'#d5dfe1',1.2)
+      d.text(String(v),x-59,b-v*h-11,46,17,{align:'right'})
+      d.line('tick',x+v*w,b,x+v*w,b+6,ink,1.5)
+      d.text(String(v),x+v*w-30,b+8,60,17,{align:'center'})
+    }
+    d.text(quantity,x,b+35,w,18,{align:'center'})
+    d.trace('axis',[[x,b-h],[x,b],[x+w,b]],ink,1.5)
+    d.trace(f.title[1],curves[k].map(([u,v])=>[x+u*w,b-h*v]),f.dark,2.8)
+    d.text(f.title,x+8,b-h+9,300,17,{color:f.dark})
+  })
 }
