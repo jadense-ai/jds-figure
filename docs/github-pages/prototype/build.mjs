@@ -51,7 +51,7 @@ const html = `<!doctype html>
 <link rel="icon" href="${logo}">
 <style>${source('preview.css')}</style>
 <body><div id="preview"></div>
-<noscript>Enable JavaScript to view this offline motion study. 请启用 JavaScript 查看离线交互稿。</noscript>
+<noscript>Enable JavaScript to use the figure gallery and interactive editor. 请启用 JavaScript 使用图例展厅和交互编辑器。</noscript>
 <script>
 ${viewer.outputFiles[0].text}
 ${source('optics.js').replaceAll('export const','const')}

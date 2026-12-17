@@ -12,6 +12,7 @@
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
 <p align="center">
+  <a href="https://jadense-ai.github.io/jds-figure/?zh">项目首页</a> ·
   <a href="#快速开始">上手</a> ·
   <a href="#实机演示">演示</a> ·
   <a href="#样例展示">样例</a> ·

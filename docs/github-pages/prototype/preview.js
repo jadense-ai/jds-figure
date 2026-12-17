@@ -13,6 +13,7 @@ const icons={
 const icon=name=>`<svg aria-hidden="true" class="icon icon-${name}" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`
 const tool=(id,name,title)=>`<button id="${id}" title="${title}" aria-label="${title}">${icon(name)}</button>`
 const org='https://github.com/jadense-ai'
+const repo=org+'/jds-figure'
 const opticsTitle=()=>t('Aligning a silicon nitride microring to an optical frequency comb','氮化硅微环谐振器与光频梳的热光对准')
 const draftTitles=()=>[t('Device & data','器件与数据'),t('Ring design','微环设计'),t('Optical response','光谱响应')]
 const fields=[...new Map(assets.figures.map(f=>[f.discipline.id,f.discipline])).values()]
@@ -42,7 +43,7 @@ function render(){
     <a class="brand" href="#home">${logo}JDS Figure</a>
     <nav>${[['gallery',t('Gallery','作品展厅')],['playground',t('Playground','在线体验')],['features',t('Features','功能特性')],['publication',t('Publication','论文发表')],['install',t('Get started','开始使用')]].map(([id,s])=>`<a href="#${id}">${s}</a>`).join('')}</nav>
     <div class="row"><button id="lang">${t('中文','EN')}</button>${tool('theme',document.body.classList.contains('dark')?'sun':'moon',t('Switch theme','切换主题'))}
-    <a class="btn" href="${org}">GitHub ${icon('external')}</a>${tool('menu','menu',t('Navigation','导航'))}</div>
+    <a class="btn" href="${repo}">GitHub ${icon('external')}</a>${tool('menu','menu',t('Navigation','导航'))}</div>
   </div></header>
   <main class="wrap">
     <section class="sheet" id="home">${axes()}
