@@ -259,4 +259,10 @@ node scripts/jds-figure.mjs serve --project "../my-research" --open
 
 </details>
 
+## Contributions welcome
+
+If you run into a problem or have an idea for the drawing workflow, [open an issue](https://github.com/jadense-ai/jds-figure/issues). For bugs, include the steps to reproduce the problem, your operating system and the Node.js version. Use a sample that can be shared publicly.
+
+[Pull requests](https://github.com/jadense-ai/jds-figure/pulls) are welcome for code, documentation, translations, [figure templates](templates/README.md) and [journal profiles](journals/index.json). For new templates, include editable source, a figure legend and the source of the data. For journal profile updates, link to the journal’s official guidelines.
+
 JDS Figure grew out of the scientific drawing tools in [Jadense Science](https://github.com/jadense-ai/jadense-science). Maintained by [Jadense](https://jadense.cn/) · [GitHub](https://github.com/jadense-ai) · [AGPL-3.0-only](LICENSE). Release packages include third-party license notices.

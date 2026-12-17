@@ -257,4 +257,10 @@ node scripts/jds-figure.mjs serve --project "../my-research" --open
 
 </details>
 
+## 欢迎共建
+
+绘图时遇到问题，或对工作流程有改进想法，欢迎[提交 Issue](https://github.com/jadense-ai/jds-figure/issues)。反馈故障时，请附上复现步骤、操作系统和 Node.js 版本，并使用可以公开分享的示例。
+
+欢迎通过 [Pull Request](https://github.com/jadense-ai/jds-figure/pulls) 贡献代码、文档、翻译、[科研图件模板](templates/README.md)和[期刊配置](journals/index.json)。新增模板时，请附上可编辑源文件、图注和数据来源。更新期刊配置时，请附上期刊官方指南链接。
+
 JDS Figure 源自 [Jadense Science 攻玉科研](https://github.com/jadense-ai/jadense-science) 的科研绘图模块，由[攻玉学术](https://jadense.cn/)维护。[GitHub 组织](https://github.com/jadense-ai) · [AGPL-3.0-only 许可](LICENSE)。发行包附带第三方组件的许可声明。

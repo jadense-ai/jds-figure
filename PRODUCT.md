@@ -59,4 +59,4 @@ Preserve the existing JDS Figure / jds-figure product name and scientific termin
 
 ## GitHub Pages
 
-The public project homepage has a separate [design and development handoff](docs/github-pages/README.md). Use the integrated optics prototype for page structure, artwork, interactive editing, and motion. Keep the desktop workspace and scientific project data local. The project repository URL and release links are still open.
+Run `npm run build:site` from the repository root to build the static project homepage in `site/`. The homepage includes an interactive optics example and a bilingual template gallery.
