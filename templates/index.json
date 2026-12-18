@@ -255,6 +255,21 @@
     "panels": 3
   },
   {
+    "id": "rgbd-grasp",
+    "discipline": {
+      "id": "computing",
+      "en": "Computer Science",
+      "zh": "计算机科学"
+    },
+    "name": "RGB-D 视觉引导的机器人抓取",
+    "title": "RGB-D vision for robotic grasping",
+    "question": "如何从彩色图与深度图选择齿轮的抓取位姿和夹爪开度？",
+    "code": "atlas/grasp.js",
+    "guide": "rgbd-grasp/guide.json",
+    "preview": "rgbd-grasp/preview.png",
+    "panels": 5
+  },
+  {
     "id": "attention",
     "discipline": {
       "id": "computing",

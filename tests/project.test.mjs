@@ -36,6 +36,8 @@ import { compose } from '../engine/compose.js'
 import { renderScenes } from '../engine/browser.js'
 import { PNG, unzipSync } from '../dist/tools.js'
 import { generate } from '../providers/index.js'
+import { planExample } from '../scripts/example.mjs'
+import { plan } from '../engine/planning.js'
 const workspace = (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'jds figure-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true, maxRetries: 4 }))
@@ -277,6 +279,33 @@ test('mixed proposals, projected labels, no-WebGL recovery, GLB, physical print 
     false,
   )
 })
+test('RGB-D example pairs registered views and preserves each draft and its edits on redraw', async (t) => {
+  const dir = init(workspace(t))
+  planExample(dir, 'zh')
+  const { core, figures } = plan(dir)
+  const full = makeTemplate(dir, core, 'zh')
+  const scenes = full.layers.filter(l => l.kind === 'scene')
+  assert.equal(new Set(scenes.map(l => l.module)).size, 1)
+  assert.deepEqual(scenes.map(l => l.params.view), ['cell', 'rgb', 'depth', 'grip'])
+  const [, color, depth] = scenes
+  for (const key of ['azimuth', 'elevation', 'distance', 'target', 'fov', 'width', 'height'])
+    assert.deepEqual(color[key], depth[key])
+  assert.equal(full.layers.filter(l => l.publicationRole === 'panel').length, figures[0].panels.length)
+  const en = makeTemplate(dir, core, 'en')
+  assert.deepEqual(en.layers.map(l => l.id), full.layers.map(l => l.id))
+  for (const [variant, views] of [['network', []], ['hardware', ['cell', 'grip']]]) {
+    const board = addBoard(dir, makeTemplate(dir, core, 'zh', variant))
+    const edit = variant === 'network'
+      ? { id: 'grasp-width-label', set: { text: '开度 w' } }
+      : { id: 'grasp-cell', set: { azimuth: 27 } }
+    const changed = patch(dir, board.id, board.version, [edit])
+    await redraw(dir, changed)
+    const next = getBoard(dir, board.id)
+    assert.deepEqual(next.layers.filter(l => l.kind === 'scene').map(l => l.params.view), views)
+    assert.deepEqual(next.layers, changed.layers)
+  }
+})
+
 test('archived generators reproduce every gallery template after relocation', async (t) => {
   const dir = init(workspace(t))
   const samples = []

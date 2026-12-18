@@ -21,7 +21,9 @@ import {
   range,
   mean,
 } from './pen.js'
+import grasp from './grasp.js'
 export default [
+  grasp,
   study(
     'attention',
     'Routing information across image patches|图像分块与注意力路由',

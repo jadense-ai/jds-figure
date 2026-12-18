@@ -40,6 +40,7 @@
 | 组图 | 研究问题 | 子图 | 文件 |
 | --- | --- | --- | --- |
 | [高程场重建的多尺度编码器与解码器](terrain-architecture/preview.png) | 地形如何进入预测模型 | 3 | [中文](terrain-architecture/zh.svg) · [English](terrain-architecture/en.svg) · [说明](terrain-architecture/guide.json) · [源码](plotfig-terrain-architecture.js) |
+| [RGB-D 视觉引导的机器人抓取](rgbd-grasp/preview.png) | 如何从彩色图与深度图选择齿轮的抓取位姿和夹爪开度？ | 5 | [中文](rgbd-grasp/zh.svg) · [English](rgbd-grasp/en.svg) · [说明](rgbd-grasp/guide.json) · [源码](atlas/grasp.js) |
 | [图像分块与注意力路由](attention/preview.png) | 区域信息怎样进入多头注意力 | 5 | [中文](attention/zh.svg) · [English](attention/en.svg) · [说明](attention/guide.json) · [源码](atlas/computing.js) |
 | [图网络中的邻域聚合](graph-passing/preview.png) | 局部特征怎样沿边传播 | 6 | [中文](graph-passing/zh.svg) · [English](graph-passing/en.svg) · [说明](graph-passing/guide.json) · [源码](atlas/computing.js) |
 | [三分类模型评估](classifier/preview.png) | 总体表现如何拆解到类别和阈值 | 4 | [中文](classifier/zh.svg) · [English](classifier/en.svg) · [说明](classifier/guide.json) · [源码](atlas/computing.js) |

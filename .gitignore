@@ -33,6 +33,7 @@ dist-release/
 .jds-figure/
 /figures/
 /capillary-transport/
+/rgbd-grasp-demo/
 
 # Local configuration and credentials
 .env

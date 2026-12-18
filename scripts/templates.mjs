@@ -145,7 +145,7 @@ for (const {
   mkdirSync(folder, { recursive: true })
   const study = atlas.get(id)
   const code = study
-    ? 'atlas/' + discipline.id + '.js'
+    ? study.code ?? 'atlas/' + discipline.id + '.js'
     : source === 'hybrid'
       ? 'hybrid.mjs'
       : 'plotfig-' + source + '.js'
@@ -198,6 +198,7 @@ for (const {
     exampleOnly: true,
     preview: 'preview.png',
     editable: ['zh.svg', 'en.svg'],
+    ...study?.guide,
   }
   meta.captions = {}
   for (const language of ['en', 'zh']) {

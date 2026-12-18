@@ -84,12 +84,13 @@ const saveSource = (dir, file, type = 'source') =>
   asset(dir, readFileSync(join(root, file)), basename(file), { type })
 export const readRows = (dir, path) =>
   path && parse(readFileSync(local(dir, path)), { bom: true, skip_empty_lines: true, trim: true })
-export function makeTemplate(dir, key, language = 'en') {
+export function makeTemplate(dir, key, language = 'en', variant) {
   if (atlas.has(key)) {
     const { scene } = atlas.get(key)
     const files = scene ? [saveSource(dir, 'templates/atlas/' + scene)] : []
     return {
-      ...generateStudy({ board: { sampleTemplateId: key, sampleEdition: language, files } }),
+      ...generateStudy({ board: { sampleTemplateId: key, sampleEdition: language, files, variant } }),
+      variant,
       id: 'sample-' + uid(),
       source: saveSource(dir, 'dist/atlas.mjs'),
       files,

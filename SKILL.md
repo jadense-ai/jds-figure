@@ -32,4 +32,6 @@ description: 按科研证据规划、绘制和续改可编辑论文插图。适�
 
 ## 图型指南
 
+需要把实物建模与神经网络架构放在同一张图中时，参考 [RGB-D 机器人抓取完整案例](templates/rgbd-grasp/guide.json)和[运行方法](references/cli.md#rgb-d-机器人抓取案例)。用 Three.js 共用几何与相机生成配准视图，保留可编辑的矢量模块、张量尺寸和连线。区分示意评分与真实推理结果。
+
 [数据选型](references/data-plots.md) · [曲线与频谱](references/curves.md) · [组间比较](references/group-comparisons.md) · [相关与拟合](references/associations.md) · [空间场](references/spatial-fields.md) · [系统与装置](references/system-schematic.md) · [综述圆盘](references/review-wheel.md) · [组图](references/multipanel.md)

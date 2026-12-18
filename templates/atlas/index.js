@@ -51,5 +51,6 @@ export const disciplines = [
 
 export const atlas = new Map(disciplines.flatMap((d) => d.studies.map((s) => [s.id, s])))
 export default function generate({ board }) {
-  return drawStudy(atlas.get(board.sampleTemplateId), board.sampleEdition, board.files[0])
+  const spec = atlas.get(board.sampleTemplateId)
+  return drawStudy(spec.variants?.[board.variant] ?? spec, board.sampleEdition, board.files[0])
 }

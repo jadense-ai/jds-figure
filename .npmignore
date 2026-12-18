@@ -19,6 +19,7 @@ dist-release/
 .jds-figure/
 /figures/
 /capillary-transport/
+/rgbd-grasp-demo/
 /test-project/
 .env
 .env.*

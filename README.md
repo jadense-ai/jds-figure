@@ -21,9 +21,9 @@
   <a href="#faq">FAQ</a>
 </p>
 
-[![The JDS Figure workspace with three drafts on the left, a five-panel figure on capillary rise in the center and editable layers on the right](assets/readme/en/canvas.png)](assets/readme/en/canvas.png)
+[![The JDS Figure workspace with three drafts on the left, a five-panel figure on RGB-D robotic grasping in the center and editable layers on the right](assets/readme/en/canvas.png)](assets/readme/en/canvas.png)
 
-*The [capillary rise example](templates/graphical-abstract/en.svg) uses calculated heights. Panel b is an AI-generated illustration of pores and cannot serve as microscopy evidence. [See the source notes](templates/graphical-abstract/guide.json).*
+*The [RGB-D grasping example](templates/rgbd-grasp/en.svg) combines a [Three.js model of a robot workcell](templates/atlas/grasp-cell.mjs) with an [editable neural network diagram](templates/atlas/grasp.js). The views are rendered. The grasp scores and pose are illustrative. [See the caption and sources](templates/rgbd-grasp/guide.json).*
 
 ## Quick start
 
@@ -35,49 +35,49 @@ JDS Figure is a skill for an AI assistant that can work with files on your compu
 
 > Use jds-figure to show how the structure of my samples relates to their performance. Use my measurements and draft paper. Flag any missing data. Open the workspace, show me three layouts and wait for me to choose.
 
-**No data handy?** Ask your assistant to open a new practice project. In **Canvas → Templates**, choose **A multiscale view of capillary transport**. Click the horizontal axis title in panel **e**, edit **Label** in the right sidebar and press Enter. Choose **Export → PNG → Save to figures/** to save your first figure.
+**No data handy?** Ask your assistant to open a new practice project. In **Canvas → Templates**, choose **RGB-D vision for robotic grasping**. Click **Jaw width** in panel **e**, edit **Label** in the right sidebar and press Enter. Choose **Export → PNG → Save to figures/** to save your first figure.
 
 | Try asking | What to look for |
 | --- | --- |
 | “Plot both groups against time. Keep the units from my table.” | Two lines with a legend and labeled axes. |
 | “Turn my abstract into one figure for a lab meeting.” | A visual sequence connecting the question, method and result. |
-| “Show a cutaway of the sample holder so I can see the water level.” | A 3D view you can rotate in the inspector. |
-| “Change only the curve in panel e to dark blue.” | The new color with the other panels left in place. |
+| “Show where the camera sits relative to the robot arm.” | A 3D view you can rotate in the inspector. |
+| “Change only the jaw width label in panel e to dark blue.” | The label changes color. The arrows and other panels stay in place. |
 | “Fit this to two columns and flag anything that will be hard to read.” | A resized figure and a list of items to check at print size. |
 
 ## Walkthrough
 
-**How does water rise through a bed of grains?** These screenshots follow one teaching project in the local workspace. Click any screenshot to enlarge it.
+**How can a robot choose a grasp pose and jaw opening from color and depth images of a gear?** These screenshots follow one teaching project in the local workspace. Click any screenshot to enlarge it.
 
 ### 1. Decide what each panel should explain
 
-In **Research brief**, identify the sources and what they can support. In **Figure plan**, check the reading order. Here, the top row shows the sample and the space between grains. The bottom row connects three moments in time to a single curve.
+In **Research brief**, identify the sources and what they can support. In **Figure plan**, check the reading order. The top row shows the robot workcell, two views from the same camera and a close-up of the gripper. The middle row traces both feature streams to the cross-attention block. The bottom row shows how the decoder scores eight candidate grasps and selects a pose and jaw opening.
 
-[![Figure plan with a three-panel top row, a two-panel bottom row and sources linked to individual panels](assets/readme/en/outline.png)](assets/readme/en/outline.png)
+[![Figure plan with three views above two rows of network modules and sources linked to individual panels](assets/readme/en/outline.png)](assets/readme/en/outline.png)
 
 ### 2. Compare three ways to tell the story
 
-Draft **B** focuses on height over time. **C** zooms in on the effect of pore size. We picked **A** because readers can see both where the water moves and how fast it rises. Click **Use draft** to open your choice on the canvas.
+Draft **B** isolates the attention blocks and residual paths. **C** enlarges the workcell and gripper. We picked **A** so readers can connect the camera views to the two input branches and the predicted width *w* to the gripper. Click **Use draft** to open your choice on the canvas.
 
 [![Three drafts side by side with a short explanation of what each shows and leaves out](assets/readme/en/drafts.png)](assets/readme/en/drafts.png)
 
 ### 3. Change a single label
 
-In **Canvas**, click the horizontal axis title in panel **e**. We changed it to “Elapsed time (s)”, made it blue and set **fontSize** to 16. The curve still uses the original values.
+In **Canvas**, click **Jaw width** in panel **e**. We changed it to “Width w”, made it blue and set **fontSize** to 16. The pose and score branches stayed in place.
 
-[![Panel e enlarged with the time label selected and its text, size and color visible in the inspector](assets/readme/en/edit.png)](assets/readme/en/edit.png)
+[![Panel e enlarged with the width label selected and its text, size and color visible in the inspector](assets/readme/en/edit.png)](assets/readme/en/edit.png)
 
 ### 4. Check the figure at its final size
 
 Choose **Quality → Run check**. Here, `font-pt` flags the label we just edited. When the figure is 183 mm wide, a font size of 16 on this canvas prints at about 7.4 pt. We lowered it to 15 and ran the check again to confirm the label fit the [selected journal profile](journals/nature.json). Always check the figure at print size and consult the journal’s current requirements.
 
-[![The quality report flags the axis label size, the use of teaching data and the AI illustration](assets/readme/en/quality.png)](assets/readme/en/quality.png)
+[![The quality report flags the label size and the use of illustrative content](assets/readme/en/quality.png)](assets/readme/en/quality.png)
 
 ### 5. Save the figure and keep the project
 
-After the second check, two reminders remain. Replace the example content and verify the journal’s policy on AI images. **Delivery** shows the caption, revision and exported files together. Use **Open canvas** to keep editing.
+One reminder remains after the second check. Replace the example content with your own camera calibration, network definition and grasp records. **Delivery** shows the caption, revision and exported files together. Use **Open canvas** to keep editing.
 
-[![Delivery view for revision three with a caption, two outstanding reminders and links to five exported files](assets/readme/en/delivery.png)](assets/readme/en/delivery.png)
+[![Delivery view for revision three with a caption, one reminder and links to the exported files](assets/readme/en/delivery.png)](assets/readme/en/delivery.png)
 
 ## Gallery
 
@@ -98,7 +98,7 @@ After the second check, two reminders remain. Replace the example content and ve
 
 For questions, attribution corrections or concerns about infringement, please [contact the maintainers to request a correction or removal](https://github.com/jadense-ai/jds-figure/issues/new). Include the DOI, figure number or gallery link so we can review the request.
 
-For layer editing, use the separate [44 bilingual teaching templates](templates/README.md). These are excluded from the 1,000 journal figures.
+For layer editing, use the separate [45 bilingual teaching templates](templates/README.md). These are excluded from the 1,000 journal figures.
 
 ## Setup
 
@@ -144,25 +144,25 @@ Leave the terminal running. Press Ctrl+C to stop the workspace. Omit `--open` to
 </details>
 
 <details>
-<summary>Try the complete capillary rise example</summary>
+<summary>Try the complete RGB-D grasping example</summary>
 
 From the extracted package folder, use a destination that does not exist yet.
 
 **Windows PowerShell**
 
 ```powershell
-.\runtime\node.exe scripts/example.mjs "..\capillary-demo"
-.\scripts\jds-figure.cmd serve --project "..\capillary-demo" --open
+.\runtime\node.exe scripts/example.mjs "..\rgbd-grasp-demo" en
+.\scripts\jds-figure.cmd serve --project "..\rgbd-grasp-demo" --open
 ```
 
 **macOS or Linux**
 
 ```sh
-./runtime/node scripts/example.mjs "../capillary-demo"
-./scripts/jds-figure serve --project "../capillary-demo" --open
+./runtime/node scripts/example.mjs "../rgbd-grasp-demo" en
+./scripts/jds-figure serve --project "../rgbd-grasp-demo" --open
 ```
 
-The example generates three drafts, selects A and exports English and Chinese figures plus a project ZIP. The English TIFF is RGB and the Chinese TIFF is grayscale. Some planning notes are in Chinese. The screenshots above show a localized version of this exercise with an extra axis edit.
+The [example script](scripts/example.mjs) generates three drafts and selects A. It exports SVG, PDF, PNG and color TIFF in both languages, a GLB model of the workcell and the project ZIP. Omit `en` for a Chinese plan and drafts. The walkthrough includes an extra edit to the jaw width label.
 
 </details>
 
@@ -197,6 +197,7 @@ On the canvas, choose **Export**, select a format, then click **Save to figures/
 | **PDF** | Place a figure in a manuscript or check a printout. |
 | **PNG** | Paste a preview into slides or share it with collaborators. |
 | **TIFF** | Supply a raster image at the resolution your journal requests. |
+| **GLB** | Save a single 3D scene, such as the workcell or gripper. |
 | **ZIP** | Reopen the project with its sources and revision history. |
 
 **Before sharing a ZIP**, check the original files, prompts and history it contains. If a colleague only needs to see the figure, send a PDF or PNG.

@@ -13,7 +13,7 @@ jds-figure gallery --journal "Nature Physics" --query droplet --json
 jds-figure gallery pmc10185467-fig1 --json
 jds-figure templates
 jds-figure templates --discipline "Physics & Optics" --json
-jds-figure templates graphical-abstract
+jds-figure templates rgbd-grasp
 jds-figure journals nature
 jds-figure conferences icml --publication-stage review --json
 jds-figure propose --brief "Wetting front" --data measurements.csv --journal nature
@@ -51,3 +51,11 @@ jds-figure layout --id FIGURE --journal ""
 - `redraw --data new.csv` 重跑既有可信单文件 JS 生成器。`redraw --file updated-board.json --source draw.R --data new.csv` 归档外部脚本及其新输出。`graphical-abstract` 含单栏与双栏两种构图，换栏后核对各面板顺序及手动偏移。未提供相应构图的模板只调整物理尺寸、面板编号和印刷样式，按检查结果重排拥挤区域。`layout --journal nature --column single` 或 `layout --width 150` 重新排版并另存版本。`check --fix` 尝试调整印刷字号、线宽、可移动的越界文字。其余问题依报告处理。`history` 列举版本。`restore --version 2` 或 `restore --version 分支文件名 --derive`。
 - `export --format tiff --gray --dpi 600` 为灰度 LZW，默认 RGB 合并白底。PNG、SVG 可用 `--transparent`。`export --format glb --layer holder` 导出场景。`export --format zip` 包含完整 .jds-figure 及历史和原始素材，缓存可重建。解压到新目录后从新目录运行 context。工程包含原始数据和提示词，分享前核对授权。
 - 源码开发在本目录使用 Node 22.12+，`npm ci`、`npm test`、`npm run release -- <全新输出目录>`。另行执行 `npm run release:chromium` 可打包由 `JDS_HEADLESS_SHELL` 指定的本地渲染器。发行包执行 `runtime/node --test tests/*.test.mjs`，Windows 使用 node.exe。在目标平台本机打包。Linux 需要 Chromium 的系统共享库。
+
+## RGB-D 机器人抓取案例
+
+从已构建的源码根目录运行 `node scripts/example.mjs "../rgbd-grasp-demo"`。发行包使用 `./runtime/node`，Windows 使用 `.\runtime\node.exe`。目标目录须尚未创建。末尾可加 `en` 切换规划和候选稿的语言，两种方式都保留双语成图。用 `jds-figure serve --project "../rgbd-grasp-demo"` 打开工作台。
+
+只练习一张图时，在当前工程用 `jds-figure propose --template rgbd-grasp --language zh`。从[组图源码](../templates/atlas/grasp.js)查看两路编码器、交叉注意力、查询解码和三个预测头，从 [Three.js 源码](../templates/atlas/grasp-cell.mjs)查看齿轮、夹爪和工位。彩色与深度视图共用相机参数，改视角时同步调整。图中的 224 × 224 是网络输入尺寸。特征格和候选评分仅示意。
+
+单独导出工位用 `jds-figure export --id FIGURE --format glb --layer grasp-cell`，夹爪特写用 `--layer grasp-grip`。保留工程 ZIP 可继续修改场景和网络图层。
