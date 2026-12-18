@@ -16,11 +16,11 @@ import {
   patch,
   project,
   version,
-  journal,
   id,
 } from '../engine/storage.js'
 import {
   addBoard,
+  applyTarget,
   check,
   choose,
   context,
@@ -38,8 +38,11 @@ import { isolated } from '../engine/browser.js'
 import { serve } from '../engine/server.js'
 import { indexMaterials, inventory, plan, reply, review, savePlan } from '../engine/planning.js'
 import { capabilities, generate } from '../providers/index.js'
+import { conferences, journals, publication } from '../engine/profiles.js'
 
 const options = {}
+options.query = { type: 'string' }
+for (const name of ['conference', 'publication-stage', 'figure-type']) options[name] = { type: 'string' }
 for (const name of 'project id file source data brief journal column width version layer layers from port format dpi template discipline language provider model prompt mask refs request ratio reason stage key browser figure'.split(
   ' ',
 ))
@@ -47,7 +50,7 @@ for (const name of 'project id file source data brief journal column width versi
 for (const name of 'json open gray transparent fix force auto derive ai help'.split(' '))
   options[name] = { type: 'boolean' }
 const help =
-  'jds-figure <context|browser|init|serve|index|plan|reply|review|propose|choose|inspect|import|asset|generate|edit|redraw|layout|render|check|export|history|restore|templates|journals|stage> [--project DIR] [--browser PATH] [--id BOARD] [--json]  ·  references/cli.md'
+  'jds-figure <context|browser|init|serve|index|plan|reply|review|propose|choose|inspect|import|asset|generate|edit|redraw|layout|render|check|export|history|restore|gallery|templates|journals|conferences|stage> [--project DIR] [--browser PATH] [--id BOARD] [--journal ID | --conference ID] [--publication-stage review|final] [--figure-type TYPE] [--query TEXT] [--json]  ·  references/cli.md'
 async function main() {
   const {
     values: a,
@@ -60,7 +63,27 @@ async function main() {
   const cwd = resolve(a.project || '.')
   const read = (file) => readFileSync(resolve(file))
   const input = (file) => json(resolve(file))
-  if (cmd === 'journals') return arg ? journal(arg) : json(join(root, 'journals/index.json'))
+  a.publicationStage = a['publication-stage']
+  a.figureType = a['figure-type']
+  if (cmd === 'journals' || cmd === 'conferences') {
+    if (!arg) return cmd === 'journals' ? journals : conferences
+    return publication({ ...a, [cmd.slice(0, -1)]: arg })
+  }
+  if (cmd === 'gallery') {
+    const catalog = json(join(root, 'assets/gallery/index.json'))
+    const entry = (row) => ({ ...row, file: join(root, 'assets/gallery', row.file) })
+    if (arg) {
+      const match = catalog.find(row => row.id === arg)
+      if (!match) throw Error('Unknown gallery figure ' + arg)
+      return entry(match)
+    }
+    const terms = (a.query || '').toLowerCase().trim().split(/\s+/)
+    return catalog.filter(row => {
+      if (a.journal && row.journal.toLowerCase() !== a.journal.trim().toLowerCase()) return false
+      const text = [row.title, row.caption, row.doi, row.journal, row.year, row.id, ...row.authors].join(' ').toLowerCase()
+      return terms.every(term => text.includes(term))
+    }).map(entry)
+  }
   if (cmd === 'templates') {
     if (arg) return json(local(root, 'templates/' + id(arg) + '/guide.json'))
     const catalog = json(join(root, 'templates/index.json'))
@@ -126,7 +149,7 @@ async function main() {
   if (cmd === 'propose') {
     if (a.template) {
       const b = makeTemplate(dir, a.template, a.language)
-      const saved = addBoard(dir, a.journal ? layout(b, a.journal, a.column, a.width) : b, 'template')
+      const saved = addBoard(dir, applyTarget(b, a, plan(dir).brief), 'template')
       const result = await publish(dir, saved, { preview: true })
       return { ...summary(getBoard(dir, b.id)), ...result }
     }
@@ -165,7 +188,7 @@ async function main() {
         board: a.file && (/\.svg$/i.test(a.file) ? await importSvg(dir, read(a.file)) : input(a.file)),
       }),
     )
-  if (cmd === 'layout') return summary(commit(dir, layout(selected(), a.journal, a.column, a.width), 'layout'))
+  if (cmd === 'layout') return summary(commit(dir, layout(selected(), a), 'layout'))
   if (cmd === 'check') {
     const report = await check(dir, selected(), a.fix)
     if (report.issues.some((i) => i.level === 'error')) process.exitCode = 1

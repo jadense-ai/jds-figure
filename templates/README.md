@@ -1,4 +1,6 @@
-# 跨学科组图 · Figure gallery
+# 可编辑教学模板 · Editable teaching templates
+
+[浏览期刊样例库 · Browse published figures](../assets/gallery/README.md)
 
 图中数据和场景为模拟或示意，来源、使用限制与替换建议见各图说明。部分多孔材料示意使用了生成式 AI。
 

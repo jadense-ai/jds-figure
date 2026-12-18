@@ -155,11 +155,11 @@ test('legacy import and static SVG fragments keep sources, gradients, clipping a
   writeFileSync(svg, '<svg viewBox="0 0 1 1"><script>alert(1)</script></svg>')
   await assert.rejects(() => importFile(dir, svg))
 })
-test('16 profiles, unresolved fields and print relayout', (t) => {
+test('Journal profiles, unresolved fields and print relayout', (t) => {
   const dir = init(workspace(t)),
     b = basic(dir)
   const profiles = json(join(root, 'journals/index.json'))
-  assert.equal(profiles.length, 16)
+  assert.equal(profiles.length, 120)
   for (const p of profiles) {
     const j = journal(p.id)
     assert.doesNotThrow(() => structural(dir, layout(b, p.id), 'pdf', 300))

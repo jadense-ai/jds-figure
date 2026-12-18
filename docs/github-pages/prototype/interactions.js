@@ -20,7 +20,7 @@ function offlineDownload(event){
 }
 let fieldResize,galleryObserver
 function gallery(){
-  const dialog=$('dialog'), viewer=$('.viewer'),list=$('#gallery-list')
+  const dialog=$('#preview > dialog'), viewer=$('.viewer'),list=$('#gallery-list')
   const filters=$('#filters'), back=$('#fields-back'), forward=$('#fields-forward')
   const buttons=all('#filters button')
   function edges(){
@@ -51,16 +51,16 @@ function gallery(){
   fieldResize?.disconnect()
   fieldResize=new ResizeObserver(()=>revealField(category))
   fieldResize.observe(filters)
-  let selected,rows
+  let selected,rows=[]
   function show(i){
     selected=i
     const item=rows[i]
     $('#prev').hidden=$('#next').hidden=!item
-    $('dialog strong').textContent=item?sampleTitles(item):opticsTitle()
+    dialog.querySelector('strong').textContent=item?sampleTitles(item):opticsTitle()
     viewer.classList.remove('large')
     viewer.innerHTML=item?`<img src="${figureURL(item)}" alt="${sampleTitles(item)}">`:plate('viewer',lang)
     mountImages(viewer)
-    $('dialog p').textContent=item?item.captions[lang]:t('a–c  Chip, waveguide stack, approximate mode and coupling. d  Optical test bench. e  At 8 mW, every fourth comb tooth aligns with a resonance. f–h  Thermal tuning over power and time. Synthetic data, schematics not to scale.','a–c  芯片、膜层、近似模场与耦合原理。d  实验光路。e  加热功率为 8 mW 时，每隔四个齿距就有一条梳齿对准谐振。f–h  热调谐与瞬态响应。均为合成数据，示意图未按比例绘制。')
+    dialog.querySelector('p').textContent=item?item.captions[lang]:t('a–c  Chip, waveguide stack, approximate mode and coupling. d  Optical test bench. e  At 8 mW, every fourth comb tooth aligns with a resonance. f–h  Thermal tuning over power and time. Synthetic data, schematics not to scale.','a–c  芯片、膜层、近似模场与耦合原理。d  实验光路。e  加热功率为 8 mW 时，每隔四个齿距就有一条梳齿对准谐振。f–h  热调谐与瞬态响应。均为合成数据，示意图未按比例绘制。')
     const links=$('dialog .sources')
     links.replaceChildren()
     if(item){
@@ -133,7 +133,17 @@ function gallery(){
   }
   connect('filters',i=>{if(i!==category){category=i;display()}})
   $('#all').onclick=()=>{expanded=!expanded;display();if(!expanded)$('#gallery').scrollIntoView()}
-  display()
+  function switchGallery(mode){
+    galleryMode=mode
+    mark('#gallery-mode',mode)
+    const host=$('#journal-gallery')
+    host.hidden=mode!==0
+    $('#template-gallery').hidden=mode!==1
+    if(mode===0&&!host.children.length)mountJournalGallery(host,assets.galleryRows,assets.galleryPath,lang,galleryState,updateMotion)
+    if(mode===1&&!list.children.length)display()
+  }
+  connect('gallery-mode',switchGallery)
+  switchGallery(galleryMode)
 }
 function editor(){
   const holder=$('#drawing')

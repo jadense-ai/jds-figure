@@ -12,6 +12,8 @@ import {
 } from 'node:fs'
 import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { publication } from './profiles.js'
+export { journal } from './profiles.js'
 
 export const root = fileURLToPath(new URL('../', import.meta.url))
 export const hash = (data) => createHash('sha256').update(data).digest('hex')
@@ -111,7 +113,6 @@ export function update(dir, file, fn) {
     return data
   })
 }
-export const journal = (key) => json(local(root, 'journals/' + id(key) + '.json'))
 export const mime = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -175,7 +176,7 @@ export function validate(dir, b) {
     !Array.isArray(b.layers)
   )
     throw Error('Invalid artboard')
-  if (b.journal) journal(b.journal)
+  publication(b)
   const ids = new Set()
   for (const l of b.layers) {
     if (

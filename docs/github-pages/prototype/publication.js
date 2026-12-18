@@ -27,13 +27,22 @@ function publication(){
     const value=p.upper?letter.toUpperCase():letter
     return p.parentheses?'('+value+')':value
   }
-  const pt=({min,max})=>min==null&&max==null?'—':(max==null?'≥ '+min:min==null?'≤ '+max:min+'–'+max)+' pt'
-  const mm=n=>n==null?'—':n+' mm'
+  const pt=({min,max,default:value})=>value?value+' pt':min==null&&max==null?'—':(max==null?'≥ '+min:min==null?'≤ '+max:min+'–'+max)+' pt'
+  const mm=n=>n==null||n==='—'?'—':n+' mm'
   let profile,progress=0,animation,previous
+  const stage=$('#profile-stage')
   function applyProfile(){
-    profile=assets.profiles[select.value]
-    profileId=profile.id
-    const {panel,font,stroke,single,double}=profile
+    const item=assets.profiles[select.value]
+    const mode=item.modes?.find(m=>m.stage===profileStage)??item.modes?.[0]
+    profileId=item.id
+    profileStage=mode?.stage||''
+    profile=mode||item
+    stage.hidden=!mode
+    stage.replaceChildren(...(item.modes||[]).map(({stage:s})=>new Option(
+      s==='review'?t('Review','送审'):t('Final','终稿'),s,false,s===profileStage)))
+    $('#guide').href=item.url
+    $('#guide').title=item.track||item.name
+    const {panel,font,stroke,singleLabel,doubleLabel}=profile
     const family=panel.family+', Arial, sans-serif'
     sheet.style.fontFamily=family
     const style={fontFamily:family,fontWeight:panel.weight,fontStyle:panel.italic?'italic':'normal'}
@@ -48,7 +57,7 @@ function publication(){
     const example=t('Example','示例')
     const labelSize=panel.sameSize?t('Match text','同正文字号'):panel.pt?panel.pt+' pt':''
     $('#rules').innerHTML=[
-      [t('Single','单栏'),mm(single)],[t('Double','双栏'),mm(double)],
+      [t('Single','单栏'),mm(singleLabel)],[t('Double','双栏'),mm(doubleLabel)],
       [t('Type','字号'),pt(font)],[t('Stroke','线宽'),pt(stroke)],
       [t('Panel label','子图序号'),[f,labelSize||(!panel.specified?example:'')].filter(Boolean).join(' · ')]
     ].map(([key,value])=>`<div>${key}<b>${value}</b></div>`).join('')
@@ -123,6 +132,13 @@ function publication(){
   select.onfocus=takeOver
   select.onchange=()=>{
     takeOver()
+    profileStage=''
+    applyProfile()
+    layout(progress,pub.time===2)
+  }
+  stage.onchange=()=>{
+    takeOver()
+    profileStage=stage.value
     applyProfile()
     layout(progress,pub.time===2)
   }

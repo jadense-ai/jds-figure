@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, extname } from 'node:path'
-import { getBoard, id, journal, json, local, project, transaction, uid, update, write } from './storage.js'
+import { getBoard, id, json, local, project, transaction, uid, update, write } from './storage.js'
+import { publication, publicationFields } from './profiles.js'
 
 const empty = () => ({ revision: 0, brief: {}, sources: [], figures: [], core: '', story: '', revisions: [] })
 const now = () => new Date().toISOString()
@@ -102,8 +103,9 @@ function items(list, parse) {
 
 // Paths in the brief are citations. Never open them on behalf of a browser client.
 function normalize(data) {
-  const brief = fields(data.brief, 'question scope types journal column comparison limits')
-  if (brief.journal) journal(brief.journal)
+  const brief = fields(data.brief, 'question scope types journal conference publicationStage figureType column comparison limits')
+  const target = publication(brief)
+  if (target) Object.assign(brief, publicationFields(target, brief.figureType))
   const sources = items(data.sources, (s) => ({
     ...fields(s, 'kind location detail limits'),
     name: text(s.name, true),
@@ -137,7 +139,13 @@ export function savePlan(dir, input, base = input.revision ?? 0, author = 'agent
         (!input.brief || typeof input.brief !== 'object' || Array.isArray(input.brief)))
     )
       throw Error('Expected a plan with structured fields')
-    const content = normalize({ ...prev, ...input, brief: { ...prev.brief, ...input.brief } })
+    const change = input.brief || {}
+    const switching = ('journal' in change && change.journal !== (prev.brief.journal || '')) ||
+      ('conference' in change && change.conference !== (prev.brief.conference || ''))
+    const stageChanged = 'publicationStage' in change && change.publicationStage !== prev.brief.publicationStage
+    const reset = switching ? { journal: '', conference: '', publicationStage: '', figureType: '' }
+      : stageChanged ? { figureType: '' } : {}
+    const content = normalize({ ...prev, ...input, brief: { ...prev.brief, ...reset, ...change } })
     if (!prev.revision && !content.brief.question && !content.sources.length && !content.figures.length && !content.story)
       throw Error('Add a question, source, narrative or figure first')
     if (prev.revision && JSON.stringify(content) === JSON.stringify(normalize(prev))) return prev

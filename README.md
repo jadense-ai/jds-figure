@@ -81,20 +81,24 @@ After the second check, two reminders remain. Replace the example content and ve
 
 ## Gallery
 
-**44 examples across 10 disciplines.** Click a preview for the English SVG. All six use synthetic data or illustrative models. Use your own evidence when preparing a paper.
+**[Browse 1,000 published figures](assets/gallery/README.md)** from 569 papers in 14 journals. Each screenshot preserves the complete figure in its original language and layout. Click an image to enlarge it or follow the credit to the paper. Search by journal, title, author or DOI in **Canvas → Templates → Browse journal figures**.
 
-| Earth science · Valley profiles | Optics · Spatial filtering |
+| Photoacoustic spectroscopy setup | Phosphorylation-site motif tree |
 | --- | --- |
-| [![A 3D valley and elevation profiles at two locations](templates/valley-relief/preview.png)](templates/valley-relief/en.svg) | [![A 4f optical bench, ray diagram and intensity profiles](templates/fourier-bench/preview.png)](templates/fourier-bench/en.svg) |
-| How does the valley change downstream? | Which stripes disappear after filtering? |
-| **Life sciences · Pollination** | **Medicine · Forest plot** |
-| [![Flower visits shown as a network and a count matrix](templates/pollination/preview.png)](templates/pollination/en.svg) | [![Effect sizes for eight fictional studies and a sensitivity analysis](templates/forest/preview.png)](templates/forest/en.svg) |
-| Which plants share pollinators? | How much does each study affect the pooled estimate? |
-| **Computer science · Attention** | **Social sciences · Commuting** |
-| [![An image split into patches and the weights assigned by two attention heads](templates/attention/preview.png)](templates/attention/en.svg) | [![Flows between walking, public transit and driving in two surveys](templates/mobility/preview.png)](templates/mobility/en.svg) |
-| Which image regions does each attention head focus on? | How many people switched from driving to public transit? |
+| [![Photoacoustic spectroscopy setup](assets/gallery/light/pmc10957990-fig1.webp)](assets/gallery/light/pmc10957990-fig1.webp) | [![Phosphorylation-site motif tree](assets/gallery/nature/pmc9876800-fig2.webp)](assets/gallery/nature/pmc9876800-fig2.webp) |
+| [Jiapeng Wang et al. · *Light: Science & Applications* · 2024 · Fig. 1](https://doi.org/10.1038/s41377-024-01425-1) | [Jared L. Johnson et al. · *Nature* · 2023 · Fig. 2](https://doi.org/10.1038/s41586-022-05575-3) |
+| **Freezing droplets on a superhydrophobic surface** | **Reconfigurable DNA rafts on lipid membranes** |
+| [![Freezing droplets on a superhydrophobic surface](assets/gallery/nature-physics/pmc10185467-fig1.webp)](assets/gallery/nature-physics/pmc10185467-fig1.webp) | [![Reconfigurable DNA rafts on lipid membranes](assets/gallery/nature-materials/pmc11790494-fig1.webp)](assets/gallery/nature-materials/pmc11790494-fig1.webp) |
+| [Henry Lambley et al. · *Nature Physics* · 2023 · Fig. 1](https://doi.org/10.1038/s41567-023-01946-3) | [Sisi Fan et al. · *Nature Materials* · 2025 · Fig. 1](https://doi.org/10.1038/s41563-024-02075-9) |
+| **Graph-based spike clustering** | **Comparative genomics in grasses** |
+| [![Graph-based spike clustering](assets/gallery/nature-methods/pmc11093732-fig2.webp)](assets/gallery/nature-methods/pmc11093732-fig2.webp) | [![Comparative genomics in grasses](assets/gallery/elife/pmc9462846-fig3.webp)](assets/gallery/elife/pmc9462846-fig3.webp) |
+| [Marius Pachitariu et al. · *Nature Methods* · 2024 · Fig. 2](https://doi.org/10.1038/s41592-024-02232-7) | [John T Lovell et al. · *eLife* · 2022 · Fig. 3](https://doi.org/10.7554/eLife.78526) |
 
-[Browse all 44 examples](templates/README.md) · Choose **English** in any row to open the figure, or use **Canvas → Templates** in the English workspace to browse by title.
+**Copyright and removal.** The paper authors retain copyright in the journal figures. JDS Figure claims no ownership of them. The gallery uses [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) figures, captured as WebP with large images scaled to fit. The project’s AGPL license does not cover these images. Before reuse, check the paper for third-party credits, cite the authors and original source, link the license and note any changes. [See individual sources and copyright notices](assets/gallery/index.json).
+
+For questions, attribution corrections or concerns about infringement, please [contact the maintainers to request a correction or removal](https://github.com/jadense-ai/jds-figure/issues/new). Include the DOI, figure number or gallery link so we can review the request.
+
+For layer editing, use the separate [44 bilingual teaching templates](templates/README.md). These are excluded from the 1,000 journal figures.
 
 ## Setup
 
@@ -234,6 +238,12 @@ Use original observations for evidence. Identify simulations and schematic illus
 
 </details>
 
+## Journal and conference profiles
+
+In the brief or on the canvas, search by name or acronym. Choose from [120 journal profiles](journals/index.json) (119 titles and one general IEEE Transactions profile) and [24 computer science conferences](conferences/index.json), including NeurIPS, ICML, CVPR, ACL, CHI and SIGGRAPH. The project saves the conference edition. Where available, select the review or final stage and the image type.
+
+The layout uses documented column widths. When a guide gives only a range, the canvas keeps its current width and flags values outside the range. Open the author guide to check conditions such as caption height and AI disclosures before submitting. See the [CLI examples](references/cli.md).
+
 ## Further reading
 
 [Skill instructions](SKILL.md) · [Planning](references/planning.md) · [Editing](references/editing.md) · [Command line](references/cli.md) · [Journal profiles](journals/index.json) · [Profile schema](journals/schema.json)
@@ -253,7 +263,8 @@ node scripts/jds-figure.mjs serve --project "../my-research" --open
 ```
 
 - Run `npm test` for the test suite. `npm run build:site` creates a local gallery at `site/index.html`.
-- Run `node scripts/jds-figure.mjs templates --discipline "Life Sciences" --json` to filter the [catalog](templates/index.json). To create one practice figure, run `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language en`. To rebuild all examples, use `node scripts/templates.mjs` and review both languages’ layout reports.
+- Search the [journal gallery](assets/gallery/README.md) with `node scripts/jds-figure.mjs gallery --journal "Nature Physics" --query droplet --json`. Run `node scripts/jds-figure.mjs gallery pmc10185467-fig1 --json` for one local file and its attribution.
+- Run `node scripts/jds-figure.mjs templates --discipline "Life Sciences" --json` to filter the [teaching templates](templates/index.json). To create one practice figure, run `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language en`. To rebuild the templates, use `node scripts/templates.mjs` and review both languages’ layout reports.
 - Build on each target platform. `npm run release` packages the main ZIP. Set `JDS_NODE_LICENSE` to the matching Node.js license file if needed. For the optional browser ZIP, set `JDS_HEADLESS_SHELL` to the executable in a complete, redistributable Chromium Headless Shell folder with its licenses, then run `npm run release:chromium`.
 - Both builds can run offline once dependencies are ready. ZIPs go to `dist-release/` and extracted folders to `dist-release/<platform>-<arch>/`. To preserve existing builds, append `-- <new-staging-directory>` to either command. The ZIP goes one level above that directory.
 - From the extracted main package, run `./runtime/node --test tests/*.test.mjs` or `.\runtime\node.exe --test tests/*.test.mjs` on Windows.

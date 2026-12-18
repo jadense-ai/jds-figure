@@ -95,6 +95,9 @@ aside,.layers,.props{padding:clamp(16px,1.7vw,26px);background:var(--wash)}
 #filters button:first-child{grid-row:span 2;padding-inline:22px}
 #filters button:focus-visible{position:relative;z-index:1}
 .disciplines>button{display:none}
+#gallery-mode{margin-bottom:22px}
+#gallery-mode button{flex:0 1 auto}
+@media(max-width:540px){#gallery-mode button{flex:1 1 auto;padding:7px 5px;font-size:.8rem}}
 #gallery-list{margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .example{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-width:0;padding:0;text-align:left}
 .example picture{display:block;background:white}
@@ -192,7 +195,12 @@ select:hover,select:open{border-color:var(--blue);color:var(--blue)}
 #check .sample{min-width:34px;line-height:1;color:var(--blue)}
 #check .icon{margin-left:auto}
 #check[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
-#rules{margin:18px 0}
+#profile-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:.875rem}
+#profile-info a{color:var(--blue);text-underline-offset:3px}
+#profile-info select{width:auto;max-width:58%;padding:4px 8px;margin:0;appearance:auto}
+#profile-info select[hidden]{display:none}
+#profile{min-width:0;max-width:100%;text-overflow:ellipsis}
+#rules{margin:12px 0}
 #rules div{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--soft);font-size:.875rem;padding-block:6px}
 #widths{margin-top:16px}
 .snippet{display:flex;align-items:start;gap:12px;justify-content:space-between;background:var(--wash);border:1px solid var(--line);padding:20px;margin-top:18px}
@@ -280,6 +288,7 @@ dialog .sources:empty{display:none}
   h1{font-size:6vw}
   .opening p{max-width:66ch}
   .steps{display:grid;grid-template-columns:repeat(3,1fr) 42px;padding:6px 0}
+  .steps:has(#play[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
   .steps button{justify-content:start;border:none!important;padding:8px}
   #play{grid-area:1/4/3/5;margin:0;width:100%}
   #play:before{left:0}

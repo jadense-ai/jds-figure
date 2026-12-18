@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { PlanDialog, Sheet } from './plan-editor.jsx'
 import { Icon } from './icon.jsx'
+import { profileUrl } from './publication-picker.jsx'
+import { columnLabel } from '../engine/profile-width.js'
 
 export const stages = (t) => ({
   brief: t('Research brief', '资料整理'),
@@ -146,7 +148,7 @@ export function Finding({ issue, t }) {
       {policy ? (
         <>
           <p>
-            {t('Check the journal’s policy on AI images.', '请核对期刊的 AI 图像政策。')} {value.alternative}
+            {t('Check the publication policy on AI images.', '请核对投稿目标的 AI 图像政策。')} {value.alternative}
           </p>
           <details>
             <summary>{policy.scope || t('Policy details', '政策详情')}</summary>
@@ -218,26 +220,26 @@ function Journal({ t, api, brief, edit }) {
   useEffect(() => {
     let active = true
     update(null)
-    if (brief.journal)
-      api('journal?id=' + encodeURIComponent(brief.journal))
+    if (brief.journal || brief.conference)
+      api(profileUrl(brief))
         .then((j) => active && update(j))
         .catch(() => active && update({ failed: true }))
     return () => {
       active = false
     }
-  }, [brief.journal])
+  }, [brief.journal, brief.conference, brief.publicationStage, brief.figureType])
   const font = info?.typography?.fontPt
-  const width = info?.columnWidthsMm
+  const stage = info?.publicationStage || info?.stage
   const unit = (n, suffix) => (typeof n === 'number' ? n + suffix : '—')
   return (
     <div className="wf-box">
       <div className="wf-row">
         <h3>
-          <Icon name="journal" /> {t('Journal profile', '期刊规范')}
+          <Icon name="journal" /> {t('Publication profile', '投稿规范')}
         </h3>
         <button onClick={edit}>{t('Change', '调整')}</button>
       </div>
-      {!brief.journal || info?.failed ? (
+      {(!brief.journal && !brief.conference) || info?.failed ? (
         <p className="wf-muted">
           {t('No profile. Use project-specific requirements.', '暂未匹配内置规则，可按项目要求绘制。')}
         </p>
@@ -247,20 +249,29 @@ function Journal({ t, api, brief, edit }) {
             <h2>{info.name}</h2>
             <p className="wf-muted">{info.scope}</p>
             <dl className="wf-specs">
+              {(stage === 'review' || stage === 'final') && (
+                <div>
+                  <dt>{t('Submission stage', '投稿阶段')}</dt>
+                  <dd>{stage === 'review' ? t('Review', '送审') : t('Final', '终稿')}</dd>
+                </div>
+              )}
               {[
+                info.widthRangeMm?.any && !info.columnWidthsMm.single && !info.columnWidthsMm.double
+                  ? [t('Width', '宽度'), columnLabel(info, 'any') + ' mm']
+                  : [t('Single / double', '单栏 / 双栏'), [columnLabel(info, 'single'), columnLabel(info, 'double')].join(' / ') + ' mm'],
+                info.heightWithCaptionMm
+                  ? [t('Height incl. caption', '含图注高度上限'), unit(info.heightWithCaptionMm, ' mm')]
+                  : [t('Height limit', '高度上限'), unit(info.maxHeightMm, ' mm')],
                 [
-                  t('Single / double', '单栏 / 双栏'),
-                  [unit(width?.single, ''), unit(width?.double, '')].join(' / ') + ' mm',
-                ],
-                [t('Height limit', '高度上限'), unit(info.maxHeightMm, ' mm')],
-                [
-                  t('Text', '正文字号'),
+                  t('Figure text', '图内字号'),
                   font?.min || font?.max
                     ? [font.min || '—', font.max || '—'].join('–') + ' pt'
                     : unit(font?.default, ' pt'),
                 ],
                 [t('Panel labels', '面板字母'), unit(info.typography?.panelLabelPt, ' pt')],
-                [t('Photo resolution', '照片分辨率'), unit(info.resolution?.photographMinDpi, ' dpi')],
+                [t('Resolution', '分辨率'), !brief.figureType && (info.resolution.byType || info.resolution.greaterThan)
+                  ? t('Depends on image type', '按图件类型确定')
+                  : (info.outputDpiExclusive ? '> ' : '') + unit(info.outputMinDpi, ' dpi')],
               ].map(([title, v]) => (
                 <div key={title}>
                   <dt>{title}</dt>
@@ -273,7 +284,7 @@ function Journal({ t, api, brief, edit }) {
               <div>
                 <RecordValue
                   value={
-                    info.formats?.preferredVector || info.formats?.accepted || info.formats?.requiredOneOf
+                    info.formats?.preferredVector || info.formats?.accepted || info.formats?.requiredOneOf || info.formats
                   }
                 />
               </div>
@@ -292,9 +303,10 @@ function Journal({ t, api, brief, edit }) {
                 ))}
             </details>
             <small>
+              <a href={info.sources[0].url} target="_blank" rel="noreferrer">{t('Author guide', '投稿指南')}</a>{' · '}
               {t(
                 'Bundled profile. A dash means unspecified.',
-                '内置规则，横线表示未指定。投稿前请核对原刊要求。',
+                '内置规则，横线表示未指定。投稿前请核对官方要求。',
               )}
             </small>
           </>
@@ -792,7 +804,7 @@ function Results({ state, t, run, openBoard, busy, notes, view, active, go, incl
               <small>
                 {b.proposal ? t('Draft', '候选稿') : t('Figure', '图件')} · v{b.version} ·{' '}
                 {b.printWidthMm.toFixed(1)} × {((b.printWidthMm * b.height) / b.width).toFixed(1)} mm ·{' '}
-                {b.journal || t('Unspecified', '未指定期刊')}
+                {b.journal || b.conference || t('Unspecified', '未指定投稿目标')}
               </small>
               <h3>{b.title || b.id}</h3>
               <p className={!check || check.stale || check.count ? 'wf-caution' : 'wf-muted'}>

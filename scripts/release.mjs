@@ -52,6 +52,7 @@ async function mainPackage() {
     'providers',
     'references',
     'journals',
+    'conferences',
     'tests',
     'studio',
     'dist',
@@ -65,10 +66,12 @@ async function mainPackage() {
   copyFileSync(license, join(runtime, 'LICENSE-node.txt'))
   chmodSync(node, 0o755)
   chmodSync(join(dest, 'scripts/jds-figure'), 0o755)
-  execFileSync(node, [join(dest, 'scripts/jds-figure.mjs'), 'templates', '--json'], {
-    cwd: dest,
-    env: { ...process.env, NODE_PATH: '' },
-  })
+  for (const args of [['templates'], ['journals', 'nature'], ['conferences', 'icml']]) {
+    execFileSync(node, [join(dest, 'scripts/jds-figure.mjs'), ...args, '--json'], {
+      cwd: dest,
+      env: { ...process.env, NODE_PATH: '' },
+    })
+  }
 }
 
 function rendererPackage() {

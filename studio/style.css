@@ -134,6 +134,25 @@ label > select {
   width: 55%;
   color: var(--ink);
 }
+.publication-picker {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin-block: 8px;
+}
+.publication-picker label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.publication-picker label > select,
+.publication-picker label > input[type='search'] {
+  width: 100%;
+}
+.publication-picker small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 h2,
 h3,
 p {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon } from './icon.jsx'
+import { PublicationPicker } from './publication-picker.jsx'
 
 export function Sheet({ t, title, close, children }) {
   const ref = useRef()
@@ -117,21 +118,7 @@ export function PlanDialog({ t, state, kind, item, parent, base, close, api, ref
               true,
             )}
             {field('limits', t('Known limits', '证据边界与缺口'), '', false, true)}
-            <label>
-              {t('Journal', '期刊')}
-              <select
-                aria-label={t('Journal', '期刊')}
-                value={draft.journal || ''}
-                onChange={(e) => change('journal', e.target.value)}
-              >
-                <option value="">{t('No preset', '不套用预设')}</option>
-                {state.journals.map((j) => (
-                  <option value={j.id} key={j.id}>
-                    {j.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PublicationPicker t={t} state={state} value={draft} change={(patch) => set({ ...draft, ...patch })} />
             <label>
               {t('Column', '目标栏宽')}
               <select

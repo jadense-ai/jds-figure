@@ -62,6 +62,10 @@ export const summary = (b) => ({
   source: b.source,
   data: b.data,
   journal: b.journal,
+  conference: b.conference,
+  publicationStage: b.publicationStage,
+  figureType: b.figureType,
+  printWidthMm: b.printWidthMm,
   preview: 'cache/' + b.id + '.png',
 })
 export function context(dir) {
@@ -122,10 +126,23 @@ export function makeTemplate(dir, key, language = 'en') {
     files: [saveSource(dir, 'templates/charts.mjs'), scene, image],
   }
 }
-export async function propose(dir, { brief, data, drafts, journal, language = 'en', column, figure } = {}) {
+export function applyTarget(b, opts, brief = {}) {
+  const selected = opts.journal != null || opts.conference != null ? opts : b.journal || b.conference ? b : brief
+  if (!selected.journal && !selected.conference && !opts.width && !opts.publicationStage && !opts.figureType) return b
+  const stageChanged = opts.publicationStage && opts.publicationStage !== selected.publicationStage
+  return layout({ width: 900, height: 500, printWidthMm: 183, ...b }, {
+    journal: selected.journal, conference: selected.conference,
+    publicationStage: opts.publicationStage ?? selected.publicationStage,
+    figureType: opts.figureType ?? (stageChanged ? undefined : selected.figureType),
+    column: opts.column || (selected === brief ? brief.column : undefined),
+    width: opts.width,
+  })
+}
+
+export async function propose(dir, opts = {}) {
+  let { brief, data, drafts, figure } = opts
   const planning = plan(dir)
   brief ??= planning.brief.question
-  column ??= planning.brief.column || undefined
   const figureId = figure || planning.core || undefined
   const round = uid(),
     rows = readRows(dir, data)
@@ -154,8 +171,7 @@ export async function propose(dir, { brief, data, drafts, journal, language = 'e
       proposal: round,
       version: 0,
     }
-    const profile = journal || (!b.journal && planning.brief.journal)
-    if (profile) b = layout({ width: 900, height: 500, printWidthMm: 183, ...b }, profile, column)
+    b = applyTarget(b, opts, planning.brief)
     b = addBoard(dir, b, 'propose')
     const result = await publish(dir, b, { preview: true, dpi: 120 })
     if (!result.path) throw Error(JSON.stringify(result.issues))
@@ -230,7 +246,7 @@ export async function redraw(dir, b, { data, source, board } = {}) {
     data: data || b.data,
     source: source || b.source,
   }
-  const prepared = b.journal || b.plateSizes ? layout(drawn, b.journal, 'double', b.printWidthMm) : drawn
+  const prepared = b.journal || b.conference || b.plateSizes ? reapplyLayout(drawn, b) : drawn
   const next = regenerate(b, { ...prepared, edits: b.edits })
   return commit(dir, next, 'redraw', b.version)
 }
@@ -361,6 +377,13 @@ export async function changeImage(dir, b, layerId, mode) {
   const assetId = asset(dir, PNG.sync.write(png), 'cutout.png', { type: 'white-key', original: path })
   return patch(dir, b.id, b.version, [{ id: layerId, set: { assetId } }])
 }
+function reapplyLayout(drawn, original) {
+  const target = { journal: original.journal || '', conference: original.conference,
+    publicationStage: original.publicationStage, figureType: original.figureType }
+  return { ...layout(drawn, target, original.publicationColumn, original.printWidthMm),
+    manualWidthMm: original.manualWidthMm }
+}
+
 export async function check(dir, b, fix = false) {
   const report = await runCheck(dir, b, fix)
   recordCheck(dir, b, report)
@@ -371,7 +394,7 @@ async function runCheck(dir, b, fix) {
   try {
     const issues = structural(dir, b)
     if (issues.some((i) => i.level === 'error')) return { issues, unchecked: ['render', 'visual'] }
-    if (fix && b.journal) b = commit(dir, layout(b, b.journal, 'double', b.printWidthMm), 'journal corrections')
+    if (fix && (b.journal || b.conference)) b = commit(dir, reapplyLayout(b, b), 'publication corrections')
     let report = await publish(dir, b, opts)
     if (fix) {
       b = getBoard(dir, b.id)

@@ -19,7 +19,8 @@ import {
   update,
   version,
 } from './storage.js'
-import { addBoard, changeImage, check, choose, makeTemplate, restore, stage, summary, undo } from './workflow.js'
+import { addBoard, applyTarget, changeImage, check, choose, makeTemplate, restore, stage, summary, undo } from './workflow.js'
+import { journals, conferences, publication } from './profiles.js'
 import { layout, publish } from './render.js'
 import { compose } from './compose.js'
 import { renderScenes } from './browser.js'
@@ -51,11 +52,13 @@ async function mutate(dir, action, a) {
     return { ok: true }
   }
   if (action === 'template') {
-    const b = makeTemplate(dir, a.key, a.language)
+    const b = applyTarget(makeTemplate(dir, a.key, a.language), a, plan(dir).brief)
     return summary(addBoard(dir, (await renderScenes(dir, b)).board, 'template'))
   }
-  if (action === 'blank')
-    return summary(addBoard(dir, { id: 'board-' + uid(), title: a.title || 'Figure', layers: [] }))
+  if (action === 'blank') {
+    const blank = { id: 'board-' + uid(), title: a.title || 'Figure', layers: [] }
+    return summary(addBoard(dir, applyTarget(blank, a, plan(dir).brief)))
+  }
   if (action === 'upload') {
     const bytes = Buffer.from(a.data, 'base64')
     if (!/\.(png|jpe?g|webp|svg|glb)$/i.test(a.name)) throw Error('Unsupported file')
@@ -75,7 +78,7 @@ async function mutate(dir, action, a) {
   }
   if (action === 'unmatte' || action === 'split' || action === 'extract')
     return summary(await changeImage(dir, b, a.layer, action))
-  if (action === 'layout') return summary(commit(dir, layout(b, a.journal, a.column, a.width), 'layout'))
+  if (action === 'layout') return summary(commit(dir, layout(b, a), 'layout'))
   if (action === 'orbit') {
     if (!Number.isFinite(a.azimuth) || !Number.isFinite(a.elevation)) throw Error('Invalid camera coordinates')
     const layer = b.layers.find((l) => l.kind === 'scene' && l.id === a.layer)
@@ -106,6 +109,19 @@ async function mutate(dir, action, a) {
 }
 
 export async function serve(dir, { port = 0 } = {}) {
+  // The picker needs choices and the primary source, not every rule on each refresh.
+  const describe = (entry) => {
+    const key = entry.series ? { conference: entry.id } : { journal: entry.id }
+    const profile = publication(key)
+    const types = {}
+    for (const stage of profile.stages || ['default']) {
+      const active = stage === 'default' ? profile : publication({ ...key, publicationStage: stage })
+      const byType = active.resolution.byType || active.resolution.greaterThan
+      if (byType) types[stage] = Object.keys(byType)
+    }
+    return { ...entry, stages: profile.stages, types, url: profile.sources[0].url }
+  }
+  const catalog = { journals: journals.map(describe), conferences: conferences.map(describe) }
   const prefix = '/' + randomBytes(24).toString('hex') + '/'
   const clients = new Set()
   const server = createServer(async (req, res) => {
@@ -166,11 +182,12 @@ export async function serve(dir, { port = 0 } = {}) {
             mtime: statSync(local(dir, 'figures/' + b.id + '.json')).mtimeMs,
             history: history(dir, b.id),
           })),
-          journals: json(join(root, 'journals/index.json')),
+          ...catalog,
           templates: json(join(root, 'templates/index.json')),
         })
       }
-      if (route === 'journal') return reply(json(local(root, 'journals/' + id(q.get('id')) + '.json')))
+      if (route === 'journal' || route === 'conference')
+        return reply(publication({ [route]: id(q.get('id')), publicationStage: q.get('stage'), figureType: q.get('type') }))
       if (route === 'plan') return reply(plan(dir, Number(q.get('revision'))))
       const send = (type, bytes) => {
         res.setHeader('Content-Type', type)
@@ -195,6 +212,11 @@ export async function serve(dir, { port = 0 } = {}) {
       }
       if (route === 'thumb')
         return send('image/png', readFileSync(local(root, 'templates/' + id(q.get('id')) + '/preview.png')))
+      if (route === 'gallery') return send('text/html;charset=utf-8', readFileSync(join(root, 'studio/gallery.html')))
+      if (route === 'gallery.js' || route === 'gallery.css')
+        return send(route.endsWith('js') ? 'text/javascript' : 'text/css', readFileSync(join(root, 'studio', route)))
+      if (route === 'gallery/index.json' || /^gallery\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(route))
+        return send(route.endsWith('json') ? 'application/json' : 'image/webp', readFileSync(local(root, 'assets/' + route)))
       if (!route) return send('text/html;charset=utf-8', readFileSync(join(root, 'studio/index.html')))
       if (route === 'jadense-logo.svg') return send('image/svg+xml', readFileSync(join(root, 'studio', route)))
       if (route === 'app.js') return send('text/javascript', readFileSync(join(root, 'dist/studio.js')))

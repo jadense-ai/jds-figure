@@ -29,8 +29,10 @@ const connect=(id,f)=>all('#'+id+' button').forEach((b,i)=>b.onclick=()=>{mark('
 const info=t=>`<p class="hint">${t}</p>`
 const head=(id,title,lead)=>`<section id="${id}"><div class="heading"><h2>${title}</h2><p>${lead}</p></div>`
 let state={},past=[],future=[],chosen=5,zoom=1,figureLang=lang
-let profileId='nature',inspecting=false
+let profileId='nature',profileStage='',inspecting=false
 let category=0,expanded=false
+let galleryMode=0
+const galleryState={}
 const updateMotion=runMotion()
 function render(){
   const old=new Map(timelines)
@@ -70,13 +72,17 @@ function render(){
         <div class="caption"><span>${opticsTitle()} · ${t('Illustration & synthetic data','示意图与合成数据')}</span><button id="finish">${t('View final figure','查看成稿')} ${icon('arrow')}</button></div>
       </div>
     </section>
-    ${head('gallery',t('Figure gallery','跨学科作品展厅'),t(`Explore ${assets.figures.length} editable figures across ${fields.length} disciplines. All examples use simulated or computed data.`,`按学科浏览 ${fields.length} 个领域的 ${assets.figures.length} 组可编辑插图。所有样例均使用模拟或计算数据。`))}
+    ${head('gallery',t('Figure gallery','图片样例库'),t('Explore published figures with their sources, or try an editable template with simulated data.','查阅论文整图、署名和出处，或使用模拟数据模板练习绘图。'))}
+    ${tabs('gallery-mode',[t('Journal figures','期刊样例')+' · '+assets.galleryRows.length,t('Editable templates','可编辑模板')+' · '+assets.figures.length])}
+    <div id="journal-gallery"></div>
+    <div id="template-gallery" hidden>
     <div class="disciplines" role="group" aria-label="${t('Filter by discipline','按学科筛选')}">
       ${tool('fields-back','left',t('Scroll disciplines left','向左翻动学科'))}
       ${tabs('filters',fieldLabels())}
       ${tool('fields-forward','arrow',t('Scroll disciplines right','向右翻动学科'))}
     </div>
     <div id="gallery-list"></div><button class="center" id="all"></button>
+    </div>
     </section>
     ${head('playground',t('Edit the figure','亲手修改一张组图'),t('Select any panel to edit a label, adjust its styling or drag it into place. Your edits stay in this tab.','点选任意子图，修改标注、调整样式，或拖动子图排版。修改仅保留在此标签页。'))}
     ${tabs('guides',[t('Change a label','修改标注'),t('Recolor a curve','调整曲线颜色'),t('Move a panel','移动面板')])}
@@ -108,13 +114,15 @@ function render(){
         <label hidden id="rotation">${t('Rotate chip','旋转芯片')}<input type="range" id="angle" min="-180" max="180" value="-25"></label>
         <p class="hint" id="fallback" hidden>${t('WebGL unavailable. Showing the rendered view.','WebGL 不可用，保留静态渲染图。')}</p></aside>
     </div></section>
-    ${head('publication',t('At publication size','按印刷尺寸检查'),t('Compare single and double columns. Review the journal profile, then check the actual submission guidelines.','对比单栏和双栏的实际编排。内置期刊参数仅供参考，投稿前请核对刊方要求。'))}
+    ${head('publication',t('At publication size','按印刷尺寸检查'),t('Compare single and double columns. Check the journal or conference guidelines before submission.','对比单栏和双栏的实际编排。内置参数仅供参考，投稿前请核对期刊或会议指南。'))}
     <div class="box split" id="print">
       <div class="proof">${plate('print',lang)}</div>
       <aside><h3>${t('Page layout','版式')}</h3>
         ${tabs('widths',[t('Single','单栏'),t('Double','双栏')])}
         <p class="hint" id="page-width"></p>
-        <label>${t('Profile reference','期刊参数参考')}<span class="select-wrap"><select id="profile">${assets.profiles.map((p,i)=>`<option value="${i}" ${p.id===profileId?'selected':''}>${p.name}</option>`).join('')}</select></span></label>
+        <label>${t('Journal or conference','期刊或会议')}<span class="select-wrap"><select id="profile">${[false,true].map(conf=>`<optgroup label="${conf?t('Conferences','会议'):t('Journals','期刊')}">${assets.profiles.map((p,i)=>!!p.series===conf?`<option value="${i}" ${p.id===profileId?'selected':''}>${p.name}</option>`:'').join('')}</optgroup>`).join('')}</select></span></label>
+        <div id="profile-info"><a id="guide" target="_blank" rel="noreferrer">${t('Author guide','投稿指南')}</a>
+          <select id="profile-stage" aria-label="${t('Submission stage','投稿阶段')}"></select></div>
         <div id="rules"></div>
         <button id="check" aria-pressed="false"><span class="sample" aria-hidden="true"></span><span></span>${icon('expand')}</button>
         <p class="hint">${t('Delivery formats','交付格式')}</p>

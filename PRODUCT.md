@@ -33,7 +33,7 @@ A standalone agent skill, drawing engine, CLI, and local browser workspace share
 - Distinguish measured data, simulations, inferences, schematics, and composition references. Teaching examples are not research evidence.
 - Match the autonomy and review checkpoints requested by the user; default to continuing toward the requested outcome when no checkpoint is reserved.
 - Keep rendering isolated from the everyday browser session. Use explicitly configured, installed, or separately supplied offline browsers rather than automatically downloading one.
-- Apply journal rules according to figure type and submission stage. Automated checks supplement evidence review and inspection at actual publication size.
+- Apply journal and conference rules according to figure type and submission stage. Preserve the conference edition selected for the project. Automated checks supplement evidence review and inspection at actual publication size.
 - Development uses Node.js 22.12 or newer, React, esbuild, and Three.js. Build with `npm run build`; the local workspace is served through `node scripts/jds-figure.mjs serve --project <research-project-directory>`.
 
 ## Brand Commitments
@@ -46,7 +46,7 @@ Preserve the existing JDS Figure / jds-figure product name and scientific termin
 - `SKILL.md` and `references/`: agent workflow, evidence handling, planning, figure editing, and delivery guidance.
 - `studio/`: existing React workspace and figure editor.
 - `templates/`: bilingual scientific figure examples, previews, source files, and guides; examples include simulated or computed data, with generative AI usage disclosed where applicable.
-- `journals/`: bundled journal profiles and their schema; missing values and policy uncertainties remain explicit.
+- `journals/` and `conferences/` contain indexed profiles and their schemas. Missing values and policy uncertainties remain explicit.
 - `tests/`: existing engine, workflow, and planning checks.
 
 ## Product Principles
@@ -59,4 +59,4 @@ Preserve the existing JDS Figure / jds-figure product name and scientific termin
 
 ## GitHub Pages
 
-Run `npm run build:site` from the repository root to build the static project homepage in `site/`. The homepage includes an interactive optics example and a bilingual template gallery.
+Run `npm run build:site` from the repository root to build the static project homepage in `site/`. The homepage includes an interactive optics example, a searchable collection of credited journal figure screenshots and a separate gallery of bilingual editable templates.

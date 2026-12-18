@@ -81,20 +81,24 @@ JDS Figure 是一项可以装进 AI 助手的科研绘图技能。你在对话�
 
 ## 样例展示
 
-**10 个学科，44 组图。** 点击预览可打开中文版 SVG 原图。以下六组均为模拟数据或教学示意，用于论文时请换成自己的研究资料。
+**[浏览 1000 张期刊样例](assets/gallery/README.md)**，选自 14 本期刊的 569 篇论文。每张都是一幅完整的论文配图截图，保留原始语言和排版，无需分图层。点击图片可放大，点击署名可查看论文。在工作台「正式绘制 → 模板 → 浏览期刊样例库」中可按期刊、题名、作者或 DOI 检索。
 
-| 地球科学 · 河谷地貌 | 光学 · 空间滤波 |
+| 石英增强光声光谱装置 | 人类激酶的磷酸化位点基序树 |
 | --- | --- |
-| [![河谷三维地形与两处高程剖面](assets/readme/gallery/valley-relief.png)](templates/valley-relief/zh.svg) | [![4f 光学实验台、光路和滤波前后的强度曲线](assets/readme/gallery/fourier-bench.png)](templates/fourier-bench/zh.svg) |
-| 顺流而下，河谷的横剖面有什么变化？ | 经过空间滤波，哪些条纹消失了？ |
-| **生命科学 · 传粉网络** | **医学与统计 · 森林图** |
-| [![访花关系网络、访问次数矩阵与伙伴数](assets/readme/gallery/pollination.png)](templates/pollination/zh.svg) | [![八项虚构研究的效应量及逐项剔除后的敏感性分析](assets/readme/gallery/forest.png)](templates/forest/zh.svg) |
-| 哪些植物共享同一类传粉者？ | 去掉其中一项研究，合并结果会变多少？ |
-| **计算机 · 多头注意力** | **社会科学 · 通勤方式** |
-| [![图像分块与两个注意力头分配的权重](assets/readme/gallery/attention.png)](templates/attention/zh.svg) | [![两次调查中步行、公交与驾车之间的人数流动](assets/readme/gallery/mobility.png)](templates/mobility/zh.svg) |
-| 两个注意力头分别关注图像的哪些区域？ | 两次调查之间，有多少人从开车改乘公交？ |
+| [![石英增强光声光谱装置](assets/gallery/light/pmc10957990-fig1.webp)](assets/gallery/light/pmc10957990-fig1.webp) | [![人类激酶的磷酸化位点基序树](assets/gallery/nature/pmc9876800-fig2.webp)](assets/gallery/nature/pmc9876800-fig2.webp) |
+| [Jiapeng Wang 等 · *Light: Science & Applications* · 2024 · 图 1](https://doi.org/10.1038/s41377-024-01425-1) | [Jared L. Johnson 等 · *Nature* · 2023 · 图 2](https://doi.org/10.1038/s41586-022-05575-3) |
+| **超疏水表面液滴冻结过程** | **脂质膜上可重构的 DNA 筏** |
+| [![超疏水表面液滴冻结过程](assets/gallery/nature-physics/pmc10185467-fig1.webp)](assets/gallery/nature-physics/pmc10185467-fig1.webp) | [![脂质膜上可重构的 DNA 筏](assets/gallery/nature-materials/pmc11790494-fig1.webp)](assets/gallery/nature-materials/pmc11790494-fig1.webp) |
+| [Henry Lambley 等 · *Nature Physics* · 2023 · 图 1](https://doi.org/10.1038/s41567-023-01946-3) | [Sisi Fan 等 · *Nature Materials* · 2025 · 图 1](https://doi.org/10.1038/s41563-024-02075-9) |
+| **图聚类与神经脉冲分类** | **禾本科植物比较基因组分析** |
+| [![图聚类与神经脉冲分类](assets/gallery/nature-methods/pmc11093732-fig2.webp)](assets/gallery/nature-methods/pmc11093732-fig2.webp) | [![禾本科植物比较基因组分析](assets/gallery/elife/pmc9462846-fig3.webp)](assets/gallery/elife/pmc9462846-fig3.webp) |
+| [Marius Pachitariu 等 · *Nature Methods* · 2024 · 图 2](https://doi.org/10.1038/s41592-024-02232-7) | [John T Lovell 等 · *eLife* · 2022 · 图 3](https://doi.org/10.7554/eLife.78526) |
 
-[浏览全部 44 组样例](templates/README.md) · 每组都有中英文 SVG、图注和绘图源码。也可以在工作台「正式绘制 → 模板」里选一张直接试改。
+**版权与下架**　期刊样例图片的版权全部归原论文作者所有，JDS Figure 不主张这些图片的版权。收录依据为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。截图以 WebP 保存，过大的图按比例缩小。项目的 AGPL 许可不适用于这些图片。再次使用时，请核对原文中的第三方材料说明，保留作者署名、原文出处和许可链接，并注明改动。[查看逐图来源和版权声明](assets/gallery/index.json)。
+
+如有疑问、发现署名有误，或认为图片侵犯了您的权益，欢迎[联系维护者，申请更正或下架](https://github.com/jadense-ai/jds-figure/issues/new)。请提供论文 DOI、图号或样例链接，方便我们核实处理。
+
+需要练习分层编辑时，可使用单独保留的 [44 组双语教学模板](templates/README.md)。这些模板不计入 1000 张期刊样例。
 
 ## 安装指南
 
@@ -234,6 +238,12 @@ Tools/
 
 </details>
 
+## 期刊与会议绘图规范
+
+在研究简报或画板中输入刊名、会议名或简称，可选择 [120 个期刊配置](journals/index.json)（119 本期刊及 1 个 IEEE Transactions 通用配置）和 [24 个计算机会议配置](conferences/index.json)，包括 NeurIPS、ICML、CVPR、ACL、CHI、SIGGRAPH 等。工程会保存具体届次。有分阶段或分图种要求时，可进一步选择送审、终稿和图件类型。
+
+有明确栏宽时可一键套用。指南只规定范围时，画板保留当前宽度，检查时会提示超出范围的情况。投稿前可从界面打开官方指南，复核含图注高度、AI 图像披露等条件。用法见[命令行示例](references/cli.md)。
+
 ## 更多资料
 
 [技能说明](SKILL.md) · [规划与协作](references/planning.md) · [图层与续改](references/editing.md) · [命令行](references/cli.md) · [期刊索引](journals/index.json) · [期刊配置结构](journals/schema.json)
@@ -251,7 +261,8 @@ node scripts/jds-figure.mjs serve --project "../my-research" --open
 ```
 
 - 运行 `npm test` 执行测试。运行 `npm run build:site` 后，打开 `site/index.html` 浏览本地展厅。
-- 用 `node scripts/jds-figure.mjs templates --discipline "生命科学" --json` 筛选[样例目录](templates/index.json)。用 `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language zh` 新建一张练习图。运行 `node scripts/templates.mjs` 可重建全部模板，需逐项复核两种语言的排版报告。
+- 用 `node scripts/jds-figure.mjs gallery --journal "Nature Physics" --query droplet --json` 检索[期刊样例库](assets/gallery/README.md)。查看单图及其来源可运行 `node scripts/jds-figure.mjs gallery pmc10185467-fig1 --json`。
+- 用 `node scripts/jds-figure.mjs templates --discipline "生命科学" --json` 筛选[教学模板](templates/index.json)。用 `node scripts/jds-figure.mjs propose --project "../my-research" --template pollination --language zh` 新建一张练习图。运行 `node scripts/templates.mjs` 可重建全部模板，需逐项复核两种语言的排版报告。
 - 在目标平台原生构建。`npm run release` 仅打主包。缺少 Node.js 许可证时，用 `JDS_NODE_LICENSE` 指定与构建版本匹配的许可文件。打离线渲染包时，准备包含许可声明、允许分发的完整 Chromium Headless Shell 目录，设置 `JDS_HEADLESS_SHELL` 指向可执行文件，运行 `npm run release:chromium`。
 - 备好依赖后，两种包均可离线构建。ZIP 输出到 `dist-release/`，展开目录为 `dist-release/<platform>-<arch>/`。已有构建会保留。追加 `-- <全新暂存目录>` 可指定其他目录，ZIP 输出到该目录的上一级。
 - 在解压后的主包目录运行 `./runtime/node --test tests/*.test.mjs` 验证，Windows 使用 `.\runtime\node.exe --test tests/*.test.mjs`。

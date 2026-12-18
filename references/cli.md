@@ -9,10 +9,13 @@ jds-figure index --file data --json
 jds-figure plan --file brief.json --json
 jds-figure plan --file outline.json --version 1 --reason "说明阅读顺序与证据" --json
 jds-figure plan --json
+jds-figure gallery --journal "Nature Physics" --query droplet --json
+jds-figure gallery pmc10185467-fig1 --json
 jds-figure templates
 jds-figure templates --discipline "Physics & Optics" --json
 jds-figure templates graphical-abstract
 jds-figure journals nature
+jds-figure conferences icml --publication-stage review --json
 jds-figure propose --brief "Wetting front" --data measurements.csv --journal nature
 jds-figure serve --open
 jds-figure choose --id DRAFT --reason "以时间为共同横轴"
@@ -24,7 +27,22 @@ jds-figure reply --id NOTE --reason "已按反馈调整并核对"
 jds-figure export --id FIGURE --format svg,pdf,png,tiff,zip --dpi 600
 ```
 
-从[组图样例库](../templates/README.md)选择研究问题。`templates --discipline` 接受目录中的学科 ID、中英文全名，例如 `physics`、`物理与光学` 或 `"Physics & Optics"`。用 `templates fourier-bench` 核对图注和图源，再用 `propose --template fourier-bench --language zh` 在工程中创建可重绘的教学画板。
+用 `gallery` 浏览[期刊样例库](../assets/gallery/README.md)。`--journal` 匹配期刊全名，`--query` 可检索论文题名、作者、图题、年份或 DOI。按 ID 查看一张图时，`file` 指向本地 WebP，`source` 为原图链接。整图仅供参考，作者、许可与版权声明见各条记录。检索无需新建工程。
+
+用 `journals --json` 或 `conferences --json` 查看[期刊索引](../journals/index.json)和[会议索引](../conferences/index.json)。查询、创建草稿或重新排版时使用索引中的 ID。会议还可用系列名，例如 `icml`。保存时会写入具体版本 `conf-icml-2026-main`。同一画板只能选择一种投稿目标。
+
+```sh
+jds-figure propose --template fourier-bench --conference icml --column single --json
+jds-figure layout --id FIGURE --publication-stage final
+jds-figure layout --id FIGURE --journal jacs --figure-type lineArt --column single --width 82
+jds-figure layout --id FIGURE --journal ""
+```
+
+把 `FIGURE` 换成画板 ID。最后一行清除投稿预设。手动设置的 `--width` 单位为毫米，换目标、换阶段时保留。再次指定 `--column single` 或 `--column double` 可恢复按栏排版。未给出固定栏宽时会保留现有宽度，按已知范围提示复核。
+
+查询结果中的 `stages` 列出可选阶段，首项为默认值。`--publication-stage review` 或 `final` 选择送审或终稿要求，工程进度仍用 `stage` 命令维护。分图种的分辨率见 `resolution.byType`（含下限）或 `resolution.greaterThan`（严格高于），`--figure-type` 使用所列键名，例如 `lineArt` 或 `color`。查阅 `rules`、`sources` 和 `checkedAt` 核对适用条件和原文。未核实的政策需人工确认。
+
+从[可编辑教学模板](../templates/README.md)选择练习图。`templates --discipline` 接受目录中的学科 ID、中英文全名，例如 `physics`、`物理与光学` 或 `"Physics & Optics"`。用 `templates fourier-bench` 核对图注和图源，再用 `propose --template fourier-bench --language zh` 在工程中创建可重绘的教学画板。
 
 索引、规划及核对记录的参数和完整示例见[规划与协作](planning.md)。版本号请从当前工程读取，规划和每块画板分别计数。工作台直接保存的资料与大纲会创建新的规划版本，所有绘制命令仍可独立运行。
 

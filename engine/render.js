@@ -1,7 +1,8 @@
 import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { PNG, zipSync } from '../dist/tools.js'
-import { root, local, atomic, id, validate, journal, project, commit } from './storage.js'
+import { root, local, atomic, id, validate, project, commit } from './storage.js'
+import { publication, publicationFields } from './profiles.js'
 import { compose } from './compose.js'
 import { isolated, renderScenes, sceneResult } from './browser.js'
 import { pngDpi, tiff } from './print.js'
@@ -31,11 +32,29 @@ function arrange(b, mm) {
   return { ...b, layers, edits, height: next.height, plateSize: target }
 }
 
-export function layout(b, key, column = 'double', widthMm) {
-  const j = key ? journal(key) : null
-  const printWidthMm = Number(widthMm || j?.columnWidthsMm[column] || b.printWidthMm)
+export function layout(b, key, column, widthMm) {
+  const opts = typeof key === 'object' && key ? key : { journal: key || '' }
+  const explicit = opts.journal != null || opts.conference != null
+  const selection = explicit ? opts : {
+    ...b,
+    publicationStage: opts.publicationStage ?? b.publicationStage,
+    figureType: opts.figureType ?? (opts.publicationStage && opts.publicationStage !== b.publicationStage ? undefined : b.figureType),
+  }
+  const j = publication(selection)
+  const requested = column || opts.column
+  const widths = j?.columnWidthsMm
+  const preferred = widths?.single && !widths.double ? 'single' : 'double'
+  const changed = j && j.id !== (b.journal || b.conference)
+  const retained = changed && widths[preferred] && !widths[b.publicationColumn] ? undefined : b.publicationColumn
+  const mode = requested || retained || preferred
+  if (!['single', 'double'].includes(mode)) throw Error('Invalid column')
+  const manual = widthMm ?? opts.width ?? (requested ? undefined : b.manualWidthMm)
+  const printWidthMm = Number(manual ?? j?.columnWidthsMm[mode] ?? b.printWidthMm)
+  if (!Number.isFinite(printWidthMm) || printWidthMm <= 0) throw Error('Invalid print width')
   b = arrange(b, printWidthMm)
-  if (!j) return { ...b, journal: undefined, printWidthMm }
+  b = { ...b, ...publicationFields(j, selection.figureType), printWidthMm,
+    publicationColumn: j ? mode : undefined, manualWidthMm: manual == null ? undefined : printWidthMm }
+  if (!j) return b
   const pt = (printWidthMm * 72) / 25.4 / b.width
   const { fontPt = {}, panelLabelPt, fontFamilies } = j?.typography || {}
   const layers = b.layers.map((l) => {
@@ -48,7 +67,8 @@ export function layout(b, key, column = 'double', widthMm) {
         fontPt.default ||
         Math.max(fontPt.min || 0, Math.min(fontPt.max || Infinity, (l.fontSize || 16) * pt))
       out.fontSize = size / pt
-      if (fontFamilies?.length) out.fontFamily = fontFamilies[0]
+      if (j.typography.cjkFamily && /\p{Script=Han}/u.test(l.text)) out.fontFamily = j.typography.cjkFamily
+      else if (fontFamilies?.length) out.fontFamily = fontFamilies[0]
       if (panel && j?.panelLabels) {
         if (j.panelLabels.bold) out.fontWeight = 700
         const letter = l.text.replace(/[()]/g, '')
@@ -62,25 +82,36 @@ export function layout(b, key, column = 'double', widthMm) {
       out.strokeWidth = Math.max(j?.linePt.min || 0, Math.min(j?.linePt.max || Infinity, l.strokeWidth * pt)) / pt
     return out
   })
-  return { ...b, journal: key || undefined, printWidthMm, layers }
+  return { ...b, layers }
 }
 
 export function structural(dir, b, format, dpi) {
   validate(dir, b)
-  const j = b.journal ? journal(b.journal) : null,
+  const j = publication(b),
     issues = []
   const warn = (code, detail, layer, level = 'review') => issues.push({ code, detail, layer, level })
   const mm = b.printWidthMm / b.width
   if (j?.maxHeightMm && b.height * mm > j.maxHeightMm) warn('height-mm', j.maxHeightMm)
-  if (j && ((!j.columnWidthsMm.single && !j.columnWidthsMm.double) || j.id === 'cell' || j.id === 'science'))
+  if (j && (!j.columnWidthsMm[b.publicationColumn || 'double'] || j.id === 'cell' || j.id === 'science'))
     warn('journal-uncertainty', j.notes)
+  const limits = j?.widthRangeMm?.[b.publicationColumn] || j?.widthRangeMm?.any
+  if (limits && (b.printWidthMm < (limits.min ?? 0) || b.printWidthMm > (limits.max ?? Infinity) ||
+      b.printWidthMm >= limits.lt || b.printWidthMm <= limits.gt))
+    warn('width-mm', limits)
+  if (j?.heightWithCaptionMm) warn('height-with-caption', { limit: j.heightWithCaptionMm, figure: b.height * mm })
   if (j?.id === 'plos-one' && (b.printWidthMm < 66.8 || b.printWidthMm > 190.5)) warn('width-mm', j.columnWidthsMm)
   const formats = j?.formats?.requiredOneOf || j?.formats?.accepted
   if (format && formats && !formats.includes(format.toUpperCase())) warn('format', formats)
   if (j?.id === 'nature' && ['png', 'tiff'].includes(format))
     warn('format', { preferred: j.formats.preferredVector, reason: j.notes[2] })
-  const min = j?.resolution.photographMinDpi
-  if (min && dpi < min && ['png', 'tiff'].includes(format)) warn('output-dpi', min)
+  if (j && ['png', 'tiff'].includes(format)) {
+    const { byType, greaterThan, tiffMinDpi, maxDpi } = j.resolution
+    const min = format === 'tiff' && tiffMinDpi ? tiffMinDpi : j.outputMinDpi
+    if ((byType || greaterThan) && !b.figureType) warn('resolution-by-type', byType || { greaterThan })
+    if (min && (j.outputDpiExclusive ? dpi <= min : dpi < min))
+      warn('output-dpi', j.outputDpiExclusive ? { greaterThan: min } : min)
+    if (maxDpi && dpi > maxDpi) warn('output-dpi-max', maxDpi)
+  }
   if (b.sampleTemplateId || b.example) warn('illustrative-only', 'Replace all example content')
   if (b.data && !existsSync(local(dir, b.data))) warn('missing-data', b.data, null, 'error')
   if (b.source && !existsSync(local(dir, b.source))) warn('missing-source', b.source, null, 'error')
@@ -110,8 +141,9 @@ export function structural(dir, b, format, dpi) {
         const width = l.crop?.width || (png ? buf.readUInt32BE(16) : l.naturalWidth)
         const height = l.crop?.height || (png ? buf.readUInt32BE(20) : l.naturalHeight)
         const effective = (Math.min(width / l.width, height / l.height) * 25.4) / mm
-        if (!effective || effective < (min || 300))
-          warn('effective-dpi', { actual: Math.floor(effective) || null, min: min || null }, l.id)
+        const imageMin = j ? j.resolution.photographMinDpi : 300
+        if (!effective || (imageMin && effective < imageMin))
+          warn('effective-dpi', { actual: Math.floor(effective) || null, min: imageMin || null }, l.id)
       }
     }
     if (l.publicationRole === 'panel') {
@@ -222,7 +254,7 @@ export async function raster(svg, b, format = 'png', dpi = 150, gray = false) {
     height = Math.round((hh * dpi) / 25.4)
   if (!Number.isInteger(dpi) || dpi < 1 || dpi > 4800 || width * height > 100000000 || Math.min(width, height) < 1)
     throw Error('Invalid print size or DPI')
-  const j = b.journal && journal(b.journal)
+  const j = publication(b)
   if (j) j.panels = b.layers.filter((l) => l.publicationRole === 'panel').map((l) => l.id)
   return isolated(async (page) => {
     const pdf = format === 'pdf'
@@ -311,7 +343,8 @@ export async function publish(dir, original, opts = {}) {
   if (JSON.stringify(board) !== JSON.stringify(original) && !opts.transient)
     Object.assign(board, commit(dir, board, 'render'))
   const b =
-    opts.journal || opts.width ? layout(board, opts.journal || board.journal, opts.column, opts.width) : board
+    opts.journal != null || opts.conference != null || opts.width || opts.column || opts.publicationStage || opts.figureType
+      ? layout(board, opts) : board
   const issues = [...warnings, ...structural(dir, b, opts.preview ? undefined : format, dpi)]
   if (issues.some((i) => i.level === 'error')) return { issues, unchecked: ['visual', 'fonts', 'geometry'] }
   const svg = compose(dir, b, opts.transparent)

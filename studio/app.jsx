@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { resolveConnectorPoints } from '../engine/plotfig-geometry.js'
 import { Finding, Workspace, stages } from './workspace.jsx'
 import { Icon } from './icon.jsx'
+import { PublicationPicker } from './publication-picker.jsx'
 import wordmark from './jadense-wordmark.woff2' with { type: 'bytes' }
 
 document.fonts.add(new FontFace('Jadense Wordmark', wordmark, { weight: '700' }))
@@ -573,6 +574,11 @@ function Studio() {
                   ))}
                 </>
               )}
+              {tab === 'templates' && (
+                <a href={'gallery?' + lang} target="_blank" rel="noopener">
+                  {t('Browse journal figures', '浏览期刊样例库')}
+                </a>
+              )}
               {tab === 'templates' &&
                 state.templates.map((o) => (
                   <button
@@ -782,36 +788,21 @@ function Studio() {
                     </select>
                   </label>
                 )}
-                <label>
-                  {t('Journal', '目标期刊')}
-                  <select
-                    value={b.journal || ''}
-                    onChange={(e) => run('layout', { journal: e.target.value })}
-                  >
-                    <option value="">{t('Custom', '自定义')}</option>
-                    {state.journals.map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <PublicationPicker key={b.id} t={t} state={state} value={b} disabled={busy}
+                  change={(patch) => run('layout', patch)} />
                 <Field
                   name={t('Width (mm)', '印刷宽度 (mm)')}
                   value={b.printWidthMm}
                   type="number"
-                  change={(width) => run('layout', { width, journal: b.journal })}
+                  change={(width) => run('layout', { width })}
                 />
-                {b.journal && (
+                {(b.journal || b.conference) && (
                   <div className="tools">
                     {['single', 'double'].map((col, i) => (
-                      <Btn key={col} onClick={() => run('layout', { column: col, journal: b.journal })}>
+                      <Btn key={col} onClick={() => run('layout', { column: col })}>
                         {i ? t('Double', '双栏') : t('Single', '单栏')}
                       </Btn>
                     ))}
-                    <a href={'journal?id=' + b.journal} target="_blank">
-                      {t('Guidelines', '期刊规范')}
-                    </a>
                   </div>
                 )}
               </section>

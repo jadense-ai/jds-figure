@@ -21,7 +21,9 @@
 
 以下是格式示例，内容不能带入其他研究。简单任务可以在一个 JSON 中合并两份记录。早期方案可以不完整，随工作增量更新。每个来源、图件、面板用稳定的英数字 ID，允许连字符和下划线，中文名称写在展示字段中。面板 ID 在所属图件内唯一。
 
-`brief.json` 用 `plan --file brief.json --json` 保存。指定期刊时先查 `journals <id> --json`。未知期刊保留空值，把用户提供的规范记为条目。栏宽可留空，或填 single、double。
+`brief.json` 用 `plan --file brief.json --json` 保存。先用 `journals <id> --json` 或 `conferences <id> --json` 查询规范。`brief.journal` 和 `brief.conference` 二选一，未收录的目标留空，把用户提供的规范记为条目。栏宽 `column` 可留空，或填 `single`、`double`。
+
+例如投 ICML 2026 主会，可把下例的 `"journal": "nature"` 换为 `"conference": "conf-icml-2026-main", "publicationStage": "review"`。填写系列名 `icml` 也会保存为具体届次。仅在配置列出相应选项时填写投稿阶段 `publicationStage` 和图件类型 `figureType`，详见[命令行说明](cli.md)。
 
 ```json
 {
